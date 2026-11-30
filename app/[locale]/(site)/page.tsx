@@ -111,7 +111,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
           <p className="eyebrow mb-10">
             <span className="text-signal-ink">—</span> {t("statementLabel")}
           </p>
-          <WordHighlight text={t("statement")} className="display max-w-5xl text-[clamp(2.4rem,5.2vw,4.75rem)] leading-[1.06]" />
+          <WordHighlight text={t("statement")} className="display max-w-5xl text-[clamp(2.4rem,5.2vw,4.75rem)]" />
         </div>
       </section>
 

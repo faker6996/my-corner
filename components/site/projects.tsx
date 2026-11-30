@@ -138,7 +138,7 @@ export async function LibrarySpotlight({ library }: { library: ShowcaseProject }
     <article className="grid overflow-hidden rounded-lg border border-line bg-card md:grid-cols-12">
       <div className="min-w-0 p-6 md:col-span-7 md:p-10">
         <p className="eyebrow mb-4">{t("library")}</p>
-        <h3 className="display text-[2.4rem] leading-none md:text-5xl">{library.title}</h3>
+        <h3 className="display text-3xl md:text-5xl">{library.title}</h3>
         {library.description && <p className="mt-4 max-w-xl text-muted-foreground md:text-lg">{library.description}</p>}
         <div className="mt-6 flex flex-wrap gap-x-6 md:mt-8">
           {library.docsUrl && (
