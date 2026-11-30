@@ -5,6 +5,7 @@ import { CopyCommand } from "@/components/site/copy-command";
 import { ArrowLink, ButtonLink, EmptyState, SectionHeading } from "@/components/site/primitives";
 import { LibrarySpotlight, ProjectCard, RepoCard } from "@/components/site/projects";
 import { PersonJsonLd } from "@/components/site/json-ld";
+import { WordHighlight } from "@/components/site/word-highlight";
 import type { Locale } from "@/lib/models";
 import { postApp } from "@/lib/modules/posts/applications/post_app";
 import { projectApp } from "@/lib/modules/projects/applications/project_app";
@@ -104,6 +105,16 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
         )}
       </section>
 
+      {/* Statement: the page's one dealt moment (word-highlight) ------------- */}
+      <section className="border-y border-line" aria-label={t("statementLabel")}>
+        <div className="wrap flex min-h-[80dvh] flex-col justify-center py-24">
+          <p className="eyebrow mb-10">
+            <span className="text-signal-ink">—</span> {t("statementLabel")}
+          </p>
+          <WordHighlight text={t("statement")} className="display max-w-5xl text-[clamp(2.4rem,5.2vw,4.75rem)] leading-[1.06]" />
+        </div>
+      </section>
+
       {/* Work ------------------------------------------------------------- */}
       <section className="wrap section-y" aria-labelledby="work">
         <SectionHeading
@@ -172,15 +183,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
         </section>
       )}
 
-      {/* Contact ---------------------------------------------------------- */}
-      <section className="border-t border-line bg-muted">
-        <div className="wrap grid gap-10 py-24 md:grid-cols-12 md:items-end md:py-32">
-          <h2 className="display text-5xl md:col-span-8 md:text-7xl">{t("contactTitle")}</h2>
-          <div className="flex flex-col gap-3 md:col-span-4 md:items-end">
-            <ButtonLink href="/contact">{t("contactCta")}</ButtonLink>
-          </div>
-        </div>
-      </section>
     </>
   );
 }

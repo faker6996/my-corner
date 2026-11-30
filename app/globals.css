@@ -514,3 +514,23 @@
 .hljs-strong {
   font-weight: 700;
 }
+
+/* ==========================================================================
+   Word-highlight statement (components/site/word-highlight.tsx)
+   Fully inked without JS; once live, words rest at half ink until they cross the line.
+   ========================================================================== */
+.word-highlight [data-word] {
+  transition: color 260ms var(--ease-soft);
+}
+.word-highlight [data-accent] {
+  color: var(--signal-ink);
+}
+.word-highlight.is-live [data-word] {
+  color: color-mix(in oklch, var(--foreground) 32%, var(--background));
+}
+.word-highlight.is-live [data-word][data-on] {
+  color: var(--foreground);
+}
+.word-highlight.is-live [data-word][data-accent][data-on] {
+  color: var(--signal);
+}

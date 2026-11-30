@@ -72,3 +72,6 @@ Desktop.ini
 
 # Runtime uploads (Docker volume in production)
 data/
+
+# design skill working files
+.taste-skill/

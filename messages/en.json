@@ -24,14 +24,21 @@
     "blog": "Blog",
     "docs": "Docs",
     "about": "About",
-    "contact": "Contact"
+    "contact": "Contact",
+    "openProjectsMenu": "Open the projects menu",
+    "libraries": "Libraries",
+    "projectsColumn": "Projects",
+    "allProjects": "All projects",
+    "readDocs": "Read the docs"
   },
   "footer": {
     "signoff": "Reading code, writing code, and sometimes writing about code.",
     "siteLinks": "Site links",
     "site": "Site",
     "elsewhere": "Elsewhere",
-    "builtWith": "built with Next.js and Underverse UI"
+    "builtWith": "built with Next.js and Underverse UI",
+    "closeLabel": "Contact",
+    "closeLine": "Messages land straight in my inbox. I usually reply within a few days."
   },
   "home": {
     "heroFallback": "I build software, and the libraries that make building it faster.",
@@ -54,7 +61,9 @@
     "aboutTitle": "The person behind it",
     "aboutMore": "Read more",
     "contactTitle": "Got a project, a question, or just want to say hi?",
-    "contactCta": "Send a message"
+    "contactCta": "Send a message",
+    "statement": "I build software, then open-source the parts worth reusing: *Underverse UI* for interfaces, *Document Preview* for files, and *MD & PDF Toolkit* for people who write in Markdown.",
+    "statementLabel": "Open source"
   },
   "projects": {
     "label": "Projects",

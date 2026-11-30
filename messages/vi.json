@@ -24,14 +24,21 @@
     "blog": "Blog",
     "docs": "Tài liệu",
     "about": "Giới thiệu",
-    "contact": "Liên hệ"
+    "contact": "Liên hệ",
+    "openProjectsMenu": "Mở danh sách dự án",
+    "libraries": "Thư viện",
+    "projectsColumn": "Dự án",
+    "allProjects": "Tất cả dự án",
+    "readDocs": "Đọc tài liệu"
   },
   "footer": {
     "signoff": "Đọc code, viết code, và thỉnh thoảng viết về code.",
     "siteLinks": "Liên kết trong site",
     "site": "Trang",
     "elsewhere": "Ở nơi khác",
-    "builtWith": "dựng bằng Next.js và Underverse UI"
+    "builtWith": "dựng bằng Next.js và Underverse UI",
+    "closeLabel": "Liên hệ",
+    "closeLine": "Tin nhắn đi thẳng vào hộp thư của tôi. Thường tôi trả lời trong vài ngày."
   },
   "home": {
     "heroFallback": "Tôi viết phần mềm, và cả thư viện để viết phần mềm nhanh hơn.",
@@ -54,7 +61,9 @@
     "aboutTitle": "Người đứng sau",
     "aboutMore": "Đọc thêm",
     "contactTitle": "Có dự án, câu hỏi, hay chỉ muốn chào một câu?",
-    "contactCta": "Gửi tin nhắn"
+    "contactCta": "Gửi tin nhắn",
+    "statement": "Tôi viết phần mềm, rồi mở mã nguồn những phần đáng dùng lại: *Underverse UI* cho giao diện, *Document Preview* cho tài liệu, và *MD & PDF Toolkit* cho người viết Markdown.",
+    "statementLabel": "Mã nguồn mở"
   },
   "projects": {
     "label": "Dự án",
