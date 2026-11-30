@@ -6,7 +6,7 @@ import { settingsApp } from "@/lib/modules/settings/applications/settings_app";
 import { NAV_ITEMS, UNDERVERSE_DOCS_URL } from "@/lib/site";
 import { CloseRow } from "./close-row";
 
-const footerLink = "link-draw inline-flex min-h-9 items-center text-sm text-background/80 hover:text-background";
+const footerLink = "link-draw inline-flex min-h-11 items-center text-sm md:min-h-9 text-background/80 hover:text-background";
 
 /** footer.closing on the inverse ground: the close row, then the statement footer. */
 export async function SiteFooter() {
@@ -19,11 +19,11 @@ export async function SiteFooter() {
       <CloseRow label={t("closeLabel")} title={home("contactTitle")} line={t("closeLine")} cta={home("contactCta")} />
 
       <div className="wrap">
-        <div className="grid gap-12 border-t border-background/15 py-16 md:grid-cols-12">
-          <div className="md:col-span-6">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-12 border-t border-background/15 py-14 md:grid-cols-12 md:py-16">
+          <div className="col-span-2 md:col-span-6">
             <p className="display max-w-md text-4xl md:text-5xl">{t("signoff")}</p>
             {site.contact.email && (
-              <a href={`mailto:${site.contact.email}`} className="link-draw mt-6 inline-block font-mono text-sm text-background/80">
+              <a href={`mailto:${site.contact.email}`} className="link-draw mt-6 inline-block break-all font-mono text-sm text-background/80">
                 {site.contact.email}
               </a>
             )}
@@ -31,7 +31,7 @@ export async function SiteFooter() {
 
           <nav aria-label={t("siteLinks")} className="md:col-span-3">
             <p className="eyebrow mb-4 !text-background/50">{t("site")}</p>
-            <ul className="space-y-1">
+            <ul className="md:space-y-1">
               {NAV_ITEMS.map((item) => (
                 <li key={item.key}>
                   <Link href={item.href} className={footerLink}>
@@ -44,7 +44,7 @@ export async function SiteFooter() {
 
           <div className="md:col-span-3">
             <p className="eyebrow mb-4 !text-background/50">{t("elsewhere")}</p>
-            <ul className="space-y-1">
+            <ul className="md:space-y-1">
               {site.contact.socials.map((social) => (
                 <li key={social.url}>
                   <a href={social.url} target="_blank" rel="noopener noreferrer me" className={footerLink}>

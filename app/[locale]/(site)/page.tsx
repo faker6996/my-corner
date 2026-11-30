@@ -107,7 +107,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
 
       {/* Statement: the page's one dealt moment (word-highlight) ------------- */}
       <section className="border-y border-line" aria-label={t("statementLabel")}>
-        <div className="wrap flex min-h-[80dvh] flex-col justify-center py-24">
+        <div className="wrap flex flex-col justify-center py-20 md:min-h-[80dvh] md:py-24">
           <p className="eyebrow mb-10">
             <span className="text-signal-ink">—</span> {t("statementLabel")}
           </p>

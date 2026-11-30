@@ -429,6 +429,10 @@
   padding: 1.1rem 1.25rem;
   overflow-x: auto;
 }
+/* Room for the language label so it never sits on top of the first line. */
+.prose-article pre[data-lang]:not([data-lang=""]) {
+  padding-top: 2rem;
+}
 .prose-article pre[data-lang]:not([data-lang=""])::before {
   content: attr(data-lang);
   position: absolute;
@@ -443,6 +447,8 @@
 }
 .prose-article table {
   width: 100%;
+  /* Narrow screens scroll the table sideways instead of crushing columns to one word each. */
+  min-width: 34rem;
   border-collapse: collapse;
   font-size: 0.95rem;
 }

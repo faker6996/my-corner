@@ -138,9 +138,9 @@ export async function LibrarySpotlight({ library }: { library: ShowcaseProject }
     <article className="grid overflow-hidden rounded-lg border border-line bg-card md:grid-cols-12">
       <div className="min-w-0 p-6 md:col-span-7 md:p-10">
         <p className="eyebrow mb-4">{t("library")}</p>
-        <h3 className="display text-4xl md:text-5xl">{library.title}</h3>
-        {library.description && <p className="mt-4 max-w-xl text-lg text-muted-foreground">{library.description}</p>}
-        <div className="mt-8 flex flex-wrap gap-x-6">
+        <h3 className="display text-[2.4rem] leading-none md:text-5xl">{library.title}</h3>
+        {library.description && <p className="mt-4 max-w-xl text-muted-foreground md:text-lg">{library.description}</p>}
+        <div className="mt-6 flex flex-wrap gap-x-6 md:mt-8">
           {library.docsUrl && (
             <ArrowLink href={library.docsUrl} external>
               {docsLabel(library.docsUrl, t("readDocs"))}
@@ -158,19 +158,19 @@ export async function LibrarySpotlight({ library }: { library: ShowcaseProject }
           )}
         </div>
       </div>
-      <div className="flex min-w-0 flex-col justify-between gap-8 border-t border-line bg-muted p-6 md:col-span-5 md:border-l md:border-t-0 md:p-10">
+      <div className="flex min-w-0 flex-col justify-between gap-6 border-t border-line bg-muted p-6 md:gap-8 md:col-span-5 md:border-l md:border-t-0 md:p-10">
         {installCommand(library) && <CopyCommand command={installCommand(library)!} />}
         <dl className="grid grid-cols-2 gap-6">
           {library.npm && (
             <div>
               <dt className="eyebrow">{t("version")}</dt>
-              <dd className="display mt-1 text-4xl">{library.npm.version}</dd>
+              <dd className="display mt-1 text-3xl md:text-4xl">{library.npm.version}</dd>
             </div>
           )}
           {library.npm?.monthlyDownloads != null && (
             <div>
               <dt className="eyebrow">{t("downloads")}</dt>
-              <dd className="display mt-1 text-4xl">{formatNumber(library.npm.monthlyDownloads, locale)}</dd>
+              <dd className="display mt-1 text-3xl md:text-4xl">{formatNumber(library.npm.monthlyDownloads, locale)}</dd>
             </div>
           )}
           {library.tech.length > 0 && (
