@@ -17,7 +17,7 @@ import {
   UserCog,
   type LucideIcon,
 } from "lucide-react";
-import { Sheet } from "@underverse-ui/underverse";
+import { Button, Sheet, UnderverseConfigProvider } from "@underverse-ui/underverse";
 import { Wordmark } from "@/components/ui/logo";
 import { LocaleSwitch } from "@/components/ui/locale-switch";
 import { ThemeSwitch } from "@/components/ui/theme-switch";
@@ -53,7 +53,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
             onClick={onNavigate}
             aria-current={active(href) ? "page" : undefined}
             className={cn(
-              "flex min-h-10 items-center gap-3 rounded-md px-3 text-sm transition-colors",
+              "flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors",
               active(href) ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
@@ -80,52 +80,52 @@ export function AdminShell({ userName, children }: { userName: string; children:
 
   const footer = (
     <div className="space-y-1 border-t border-line pt-4">
-      <Link href="/" target="_blank" className="flex min-h-10 items-center gap-3 rounded-md px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
+      <Link href="/" target="_blank" className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
         <ExternalLink className="size-4" aria-hidden /> {t("viewSite")}
       </Link>
-      <button type="button" onClick={logout} className="flex min-h-10 w-full items-center gap-3 rounded-md px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground">
-        <LogOut className="size-4" aria-hidden /> {t("logout")}
-      </button>
+      <Button type="button" variant="ghost" icon={LogOut} onClick={logout} fullWidth className="justify-start px-3 font-normal text-muted-foreground hover:text-foreground">
+        {t("logout")}
+      </Button>
       <p className="px-3 pt-2 font-mono text-xs text-muted-foreground">{userName}</p>
     </div>
   );
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line p-4 lg:flex">
-        <Link href="/admin" className="flex min-h-11 items-center px-3">
-          <Wordmark /> <span className="ml-2 font-mono text-xs text-muted-foreground">admin</span>
-        </Link>
-        <nav aria-label={t("label")} className="flex-1 overflow-y-auto">
-          <NavList />
-        </nav>
-        {footer}
-      </aside>
+    <UnderverseConfigProvider config={{ borderMode: "smooth" }}>
+      <div className="min-h-dvh lg:grid lg:grid-cols-[248px_1fr]">
+        <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line p-4 lg:flex">
+          <Link href="/admin" className="flex min-h-11 items-center px-3">
+            <Wordmark /> <span className="ml-2 font-mono text-xs text-muted-foreground">admin</span>
+          </Link>
+          <nav aria-label={t("label")} className="flex-1 overflow-y-auto">
+            <NavList />
+          </nav>
+          {footer}
+        </aside>
 
-      <div className="min-w-0">
-        <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-3 border-b border-line bg-background/90 px-4 backdrop-blur md:px-8">
-          <button type="button" className="inline-flex size-11 items-center justify-center rounded-md lg:hidden" aria-label={t("openMenu")} aria-expanded={open} onClick={() => setOpen(true)}>
-            <Menu className="size-5" />
-          </button>
-          <span className="lg:hidden">
-            <Wordmark />
-          </span>
-          <div className="ml-auto flex items-center gap-2">
-            <LocaleSwitch />
-            <ThemeSwitch />
-          </div>
-        </header>
-        <main id="main" className="px-4 py-8 md:px-8 md:py-10">
-          {children}
-        </main>
+        <div className="min-w-0">
+          <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-3 border-b border-line bg-background/90 px-4 backdrop-blur md:px-8">
+            <Button type="button" variant="ghost" size="icon" icon={Menu} className="lg:hidden" aria-label={t("openMenu")} aria-expanded={open} onClick={() => setOpen(true)} />
+            <span className="lg:hidden">
+              <Wordmark />
+            </span>
+            <div className="ml-auto flex items-center gap-2">
+              <LocaleSwitch />
+              <ThemeSwitch />
+            </div>
+          </header>
+          <main id="main" className="px-4 py-8 md:px-8 md:py-10">
+            {children}
+          </main>
+        </div>
+
+        <Sheet open={open} onOpenChange={setOpen} side="left" size="sm" title={<Wordmark />} footer={footer}>
+          <nav aria-label={t("label")}>
+            <NavList onNavigate={() => setOpen(false)} />
+          </nav>
+        </Sheet>
       </div>
-
-      <Sheet open={open} onOpenChange={setOpen} side="left" size="sm" title={<Wordmark />} footer={footer}>
-        <nav aria-label={t("label")}>
-          <NavList onNavigate={() => setOpen(false)} />
-        </nav>
-      </Sheet>
-    </div>
+    </UnderverseConfigProvider>
   );
 }
 
