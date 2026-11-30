@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, ChevronDown, Menu } from "lucide-react";
-import { Sheet } from "@underverse-ui/underverse";
+import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { LocaleSwitch } from "@/components/ui/locale-switch";
 import { ThemeSwitch } from "@/components/ui/theme-switch";
@@ -31,6 +30,12 @@ const WORDS = [
 ] as const;
 
 const OPEN_DELAY = 150;
+
+const MOBILE_ITEMS = [
+  { key: "projects", href: "/projects" },
+  ...WORDS,
+  { key: "contact", href: "/contact" },
+] as const;
 
 function WorkColumn({ label, items }: { label: string; items: NavWorkItem[] }) {
   if (!items.length) return null;
@@ -61,6 +66,8 @@ export function SiteHeader({ work }: { work: NavWork }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const hasWork = work.libraries.length + work.projects.length > 0;
 
   const schedule = (open: boolean) => {
@@ -72,6 +79,22 @@ export function SiteHeader({ work }: { work: NavWork }) {
     setSheetOpen(false);
     setPanelOpen(false);
   }, [pathname]);
+
+  // Mobile menu: lock page scroll, close on Escape, move focus in and back out.
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButton.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheetOpen(false);
+    window.addEventListener("keydown", onKey);
+    const trigger = menuButton.current;
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+      trigger?.focus();
+    };
+  }, [sheetOpen]);
 
   useEffect(() => {
     if (!panelOpen) return;
@@ -124,19 +147,21 @@ export function SiteHeader({ work }: { work: NavWork }) {
         </nav>
 
         <div className="flex items-center gap-2">
-          <LocaleSwitch className="hidden sm:flex" />
-          <ThemeSwitch />
+          <LocaleSwitch className="hidden md:flex" />
+          <ThemeSwitch className="hidden md:flex" />
           <Link
             href="/contact"
-            className="hidden min-h-11 items-center rounded-md bg-foreground px-4 text-sm font-medium text-background transition-[transform,background-color] hover:bg-ink-soft active:translate-y-px sm:inline-flex"
+            className="hidden h-[38px] items-center rounded-md bg-foreground px-4 text-sm font-medium text-background transition-[transform,background-color] hover:bg-ink-soft active:translate-y-px md:inline-flex"
           >
             {t("contact")}
           </Link>
           <button
+            ref={menuButton}
             type="button"
             className="-mr-2 inline-flex size-11 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted lg:hidden"
             aria-label={sheetOpen ? t("closeMenu") : t("openMenu")}
             aria-expanded={sheetOpen}
+            aria-controls="mobile-menu"
             onClick={() => setSheetOpen(true)}
           >
             <Menu className="size-5" />
@@ -182,21 +207,56 @@ export function SiteHeader({ work }: { work: NavWork }) {
         </div>
       )}
 
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen} side="right" size="full" title={<Wordmark />}>
-        <nav aria-label={t("primary")} className="flex h-full flex-col">
-          <ul className="flex flex-col">
-            {[{ key: "projects", href: "/projects" } as const, ...WORDS, { key: "contact", href: "/contact" } as const].map((item, i) => (
-              <li key={item.key} className="border-b border-line">
-                <Link href={item.href} className="flex min-h-16 items-baseline gap-4 py-3">
-                  <span className="eyebrow">{String(i + 1).padStart(2, "0")}</span>
-                  <span className="display text-4xl">{t(item.key)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <LocaleSwitch className="mt-8 self-start" />
-        </nav>
-      </Sheet>
+      {sheetOpen && (
+        <div id="mobile-menu" role="dialog" aria-modal="true" aria-label={t("primary")} className="fixed inset-0 z-[60] flex flex-col bg-background lg:hidden">
+          <div className="wrap flex h-16 shrink-0 items-center justify-between border-b border-line">
+            <Link href="/" className="flex min-h-11 items-center" aria-label={t("home")}>
+              <Wordmark />
+            </Link>
+            <button
+              ref={closeButton}
+              type="button"
+              onClick={() => setSheetOpen(false)}
+              aria-label={t("closeMenu")}
+              className="-mr-2 inline-flex size-11 items-center justify-center rounded-md transition-colors hover:bg-muted"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
+
+          <nav aria-label={t("primary")} className="wrap flex-1 overflow-y-auto py-4">
+            <ul>
+              {MOBILE_ITEMS.map((item, i) => (
+                <li key={item.key} className="border-b border-line">
+                  <Link
+                    href={item.href}
+                    aria-current={isActive(item.href) ? "page" : undefined}
+                    className={cn("group flex min-h-[68px] items-center gap-4", isActive(item.href) && "text-signal-ink")}
+                  >
+                    <span className="eyebrow w-6">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="display flex-1 text-[2.6rem] leading-none">{t(item.key)}</span>
+                    <ArrowUpRight className="size-5 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="wrap shrink-0 space-y-4 border-t border-line pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
+            <div className="flex items-center justify-between gap-3">
+              <LocaleSwitch />
+              <ThemeSwitch />
+            </div>
+            <Link
+              href="/contact"
+              className="flex min-h-12 items-center justify-between rounded-md bg-foreground px-5 text-sm font-medium text-background active:translate-y-px"
+            >
+              {t("contact")}
+              <ArrowUpRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+        </div>
+      )}
     </header>
   );
 }
