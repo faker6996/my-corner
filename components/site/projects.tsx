@@ -33,6 +33,18 @@ export function LanguageDot({ language }: { language: string | null }) {
   );
 }
 
+/** Link label for a docs URL: marketplace listings are named as such instead of "docs". */
+function docsLabel(url: string, fallback: string): string {
+  return new URL(url).hostname === "marketplace.visualstudio.com" ? "VS Code Marketplace" : fallback;
+}
+
+/** Install command: npm for packages, the VS Code CLI for marketplace extensions. */
+function installCommand(library: ShowcaseProject): string | null {
+  if (library.npmPackage) return `npm i ${library.npmPackage}`;
+  const extension = library.docsUrl && new URL(library.docsUrl).searchParams.get("itemName");
+  return extension ? `code --install-extension ${extension}` : null;
+}
+
 /** Compact card for a public GitHub repository (used when nothing is curated yet). */
 export async function RepoCard({ repo }: { repo: GithubRepo }) {
   const format = await getFormatter();
@@ -111,7 +123,7 @@ export async function ProjectCard({ project, index }: { project: ShowcaseProject
           )}
           {project.docsUrl && (
             <ArrowLink href={project.docsUrl} external>
-              {t("docs")}
+              {docsLabel(project.docsUrl, t("docs"))}
             </ArrowLink>
           )}
         </div>
@@ -132,7 +144,7 @@ export async function LibrarySpotlight({ library }: { library: ShowcaseProject }
         <div className="mt-8 flex flex-wrap gap-x-6">
           {library.docsUrl && (
             <ArrowLink href={library.docsUrl} external>
-              {t("readDocs")}
+              {docsLabel(library.docsUrl, t("readDocs"))}
             </ArrowLink>
           )}
           {library.npmPackage && (
@@ -148,7 +160,7 @@ export async function LibrarySpotlight({ library }: { library: ShowcaseProject }
         </div>
       </div>
       <div className="flex min-w-0 flex-col justify-between gap-8 border-t border-line bg-muted p-6 md:col-span-5 md:border-l md:border-t-0 md:p-10">
-        {library.npmPackage && <CopyCommand command={`npm i ${library.npmPackage}`} />}
+        {installCommand(library) && <CopyCommand command={installCommand(library)!} />}
         <dl className="grid grid-cols-2 gap-6">
           {library.npm && (
             <div>
