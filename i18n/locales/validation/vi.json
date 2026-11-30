@@ -1,7 +1,0 @@
-{
-  "ValidationInput": {
-    "invalid": "Giá trị không hợp lệ",
-    "required": "Trường này là bắt buộc",
-    "typeMismatch": "Định dạng không hợp lệ"
-  }
-}
