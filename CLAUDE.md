@@ -69,7 +69,7 @@ components/** (client)  →  lib/client/api.ts  →  /api/*
 ## Giao diện — "Editorial Engineer"
 
 - Token ở `app/globals.css`: nền giấy `--paper`, chữ mực `--ink`, **một** màu nhấn `--signal` (#FF5B1F). Không thêm màu tuỳ tiện, không gradient tím, không glow, không emoji làm icon (dùng `lucide-react`).
-- Font: `display` (Newsreader, hỗ trợ tiếng Việt) cho tiêu đề, Geist cho chữ thường, `eyebrow`/mono cho nhãn, số liệu, code.
+- Font: `display` (Bricolage Grotesque, hỗ trợ tiếng Việt) cho tiêu đề, Geist cho chữ thường, `eyebrow`/mono cho nhãn, số liệu, code.
 - Bố cục: `wrap` (max 1200px, lề hai bên bằng nhau), `section-y`, grid 12 cột; ô grid có nội dung dài cần `min-w-0`.
 - Ưu tiên component của `@underverse-ui/underverse` (Button, Input, Textarea, Modal, Sheet, Badge, Switch, Toast, UEditor…); bo góc chung `borderMode: "md"` đặt ở `components/providers.tsx`.
 - Motion: hero dùng `data-enter` + `--i` (xuất hiện một lần); hover dùng `card-lift`, `link-draw`, `zoom-frame`. Không fade-in theo scroll, không parallax. Tôn trọng `prefers-reduced-motion` (đã xử lý trong CSS).
