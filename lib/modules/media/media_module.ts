@@ -13,7 +13,8 @@ const MAX_WIDTH = 2000;
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif"]);
 const FILE_TYPES: Record<string, string> = { "application/pdf": "pdf" };
 
-const uploadRoot = () => path.resolve(env().UPLOAD_DIR);
+// UPLOAD_DIR is a runtime volume, not source: the ignore comments stop Turbopack from tracing the whole project into the build.
+const uploadRoot = () => path.resolve(/*turbopackIgnore: true*/ env().UPLOAD_DIR);
 
 export interface StoredMedia {
   url: string;
@@ -35,8 +36,8 @@ export async function storeUpload(file: File, limits: { maxBytes?: number; image
   if (!isImage && (limits.imagesOnly || !FILE_TYPES[file.type])) throw badRequest("Unsupported file type");
 
   const now = new Date();
-  const dir = path.join(String(now.getUTCFullYear()), String(now.getUTCMonth() + 1).padStart(2, "0"));
-  await mkdir(path.join(uploadRoot(), dir), { recursive: true });
+  const dir = path.join(/*turbopackIgnore: true*/ String(now.getUTCFullYear()), String(now.getUTCMonth() + 1).padStart(2, "0"));
+  await mkdir(path.join(/*turbopackIgnore: true*/ uploadRoot(), dir), { recursive: true });
 
   const input = Buffer.from(await file.arrayBuffer());
   let output: Buffer = input;
@@ -56,8 +57,8 @@ export async function storeUpload(file: File, limits: { maxBytes?: number; image
     height = info.pageHeight ?? info.height;
   }
 
-  const relative = path.join(dir, `${randomUUID()}.${ext}`);
-  await writeFile(path.join(uploadRoot(), relative), output);
+  const relative = path.join(/*turbopackIgnore: true*/ dir, `${randomUUID()}.${ext}`);
+  await writeFile(path.join(/*turbopackIgnore: true*/ uploadRoot(), relative), output);
   await sql(`INSERT INTO media (path, mime, size_bytes, width, height) VALUES ($1, $2, $3, $4, $5)`, [relative, mime, output.length, width, height]);
 
   return { url: `/uploads/${relative.split(path.sep).join("/")}`, mime, width, height };
@@ -67,9 +68,9 @@ const MIME_BY_EXT: Record<string, string> = { webp: "image/webp", pdf: "applicat
 
 /** Read a stored file; rejects path traversal and unknown extensions. */
 export async function readUpload(segments: string[]): Promise<{ body: Buffer; mime: string }> {
-  const relative = path.normalize(segments.join("/"));
+  const relative = path.normalize(/*turbopackIgnore: true*/ segments.join("/"));
   const ext = path.extname(relative).slice(1).toLowerCase();
-  const full = path.join(uploadRoot(), relative);
+  const full = path.join(/*turbopackIgnore: true*/ uploadRoot(), relative);
   if (!full.startsWith(uploadRoot() + path.sep) || !MIME_BY_EXT[ext]) throw notFound();
   try {
     return { body: await readFile(full), mime: MIME_BY_EXT[ext] };
