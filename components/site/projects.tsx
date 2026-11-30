@@ -81,11 +81,10 @@ export async function ProjectCard({ project, index }: { project: ShowcaseProject
           <CoverImage src={project.coverUrl} alt={project.title} fill sizes="(min-width: 1024px) 560px, 100vw" className="object-cover" />
         </div>
       ) : (
-        <div className="relative flex aspect-16/10 items-end border-b border-line bg-muted p-6">
-          <span aria-hidden className="display absolute right-6 top-4 text-[7rem] leading-none text-foreground/6">
-            {String(index + 1).padStart(2, "0")}
-          </span>
-          <p className="font-mono text-sm text-muted-foreground">{project.repoFullName ?? project.title}</p>
+        // No cover yet: a slim header row instead of an empty picture frame.
+        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+          <span className="font-mono text-sm text-muted-foreground">{project.repoFullName ?? project.title}</span>
+          <span className="eyebrow text-signal-ink">{String(index + 1).padStart(2, "0")}</span>
         </div>
       )}
       <div className="flex flex-1 flex-col p-6">
