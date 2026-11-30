@@ -29,6 +29,48 @@ export default [
       "no-console": ["warn", { allow: ["warn", "error"] }],
     },
   },
+  // ---- Architecture boundaries (see CLAUDE.md) --------------------------------
+  // Pages, layouts and components go through applications, never SQL.
+  {
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { group: ["**/repositories/*", "**/repositories"], message: "UI and routes call lib/modules/*/applications, not repositories." },
+            { group: ["@/lib/core/db"], message: "Database access belongs in a repository." },
+          ],
+        },
+      ],
+    },
+  },
+  // Client-only folders must not pull server code into the browser bundle (types are fine).
+  {
+    files: ["components/admin/**/*.{ts,tsx}", "components/ui/**/*.{ts,tsx}", "lib/client/**/*.ts"],
+    rules: {
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/lib/core/*", "@/lib/modules/*", "@/lib/auth/*", "@/lib/http/*", "@/lib/integrations/*", "@/lib/content/*"],
+              allowTypeImports: true,
+              message: "Server-only module in client code. Call the API through lib/client/api instead.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  // Cache invalidation goes through lib/core/cache (tags + profile in one place).
+  {
+    files: ["**/*.{ts,tsx}"],
+    ignores: ["lib/core/cache.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: [{ name: "next/cache", message: "Use cached()/invalidate() from @/lib/core/cache." }] }],
+    },
+  },
   {
     files: ["lib/core/logger.ts"],
     rules: { "no-console": "off" },

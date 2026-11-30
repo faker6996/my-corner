@@ -3,7 +3,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/lib/models";
 import { settingsApp } from "@/lib/modules/settings/applications/settings_app";
 import { NAV_ITEMS, UNDERVERSE_DOCS_URL } from "@/lib/site";
-import { Wordmark } from "./site-header";
+import { Wordmark } from "@/components/ui/logo";
 
 export async function SiteFooter() {
   const locale = (await getLocale()) as Locale;
@@ -64,7 +64,7 @@ export async function SiteFooter() {
           © {year} {site.profile.name}
         </p>
         <p className="flex items-center gap-2">
-          <Wordmark className="text-xs" /> {t("builtWith")}
+          <Wordmark markOnly className="[&_svg]:size-4" /> {t("builtWith")}
         </p>
         </div>
       </div>

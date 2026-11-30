@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Wordmark } from "@/components/site/site-header";
+import { Wordmark } from "@/components/ui/logo";
 import { Link } from "@/i18n/navigation";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };

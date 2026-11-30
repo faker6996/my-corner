@@ -7,16 +7,9 @@ import { Sheet } from "@underverse-ui/underverse";
 import { Link, usePathname } from "@/i18n/navigation";
 import { LocaleSwitch } from "@/components/ui/locale-switch";
 import { ThemeSwitch } from "@/components/ui/theme-switch";
+import { Wordmark } from "@/components/ui/logo";
 import { NAV_ITEMS } from "@/lib/site";
 import { cn } from "@/lib/utils";
-
-export function Wordmark({ className }: { className?: string }) {
-  return (
-    <span className={cn("font-mono text-[15px] font-medium tracking-tight", className)}>
-      bachtv<span className="text-signal">.</span>
-    </span>
-  );
-}
 
 export function SiteHeader() {
   const t = useTranslations("nav");

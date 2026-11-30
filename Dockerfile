@@ -15,8 +15,8 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Pages render per request, so the build needs no database or secrets.
-RUN npm run build
+# Lint enforces the architecture rules; pages render per request, so the build needs no database or secrets.
+RUN npm run lint && npm run build
 
 # ---------- runtime ----------
 FROM node:22-bookworm-slim AS runner

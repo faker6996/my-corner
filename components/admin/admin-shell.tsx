@@ -18,7 +18,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Sheet } from "@underverse-ui/underverse";
-import { Wordmark } from "@/components/site/site-header";
+import { Wordmark } from "@/components/ui/logo";
 import { LocaleSwitch } from "@/components/ui/locale-switch";
 import { ThemeSwitch } from "@/components/ui/theme-switch";
 import { Link, usePathname } from "@/i18n/navigation";

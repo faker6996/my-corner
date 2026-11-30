@@ -1,13 +1,10 @@
 import { NextResponse } from "next/server";
-import { sqlOne } from "@/lib/core/db";
+import { databaseReachable } from "@/lib/core/health";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  try {
-    await sqlOne("SELECT 1");
-    return NextResponse.json({ status: "ok" });
-  } catch {
-    return NextResponse.json({ status: "degraded", database: "unreachable" }, { status: 503 });
-  }
+  return (await databaseReachable())
+    ? NextResponse.json({ status: "ok" })
+    : NextResponse.json({ status: "degraded", database: "unreachable" }, { status: 503 });
 }
