@@ -37,7 +37,7 @@ Không ép mọi chủ đề vào một giọng báo cáo duy nhất. Chọn khu
 - **Ngôi xưng nhất quán:** Dùng **"mình"** (gần gũi, chia sẻ như đồng nghiệp, hợp phong cách Viblo/dev blog Việt) hoặc **"tôi"** (chững chạc) cho toàn bài. Chỉ dùng **"nhóm mình" / "chúng tôi"** khi thực sự kể việc làm theo team. Bản tiếng Anh tương ứng dùng **"I"** cho việc cá nhân, **"we"** cho việc nhóm/hệ thống, **"you"** khi hướng dẫn.
 - **Tránh văn dịch (translationese):**
   - Không lạm dụng dấu chấm phẩy (`;`) ghép hai vế đối xứng kiểu tiếng Anh. Tách thành hai câu ngắn hoặc nối bằng từ tiếng Việt tự nhiên (`còn`, `nhưng`, `vì vậy`, `nên`, `trong khi đó`).
-  - Tránh cụm dịch thẳng từ `, which…` như `", thứ mà…"`, `", thứ giải thích…"`, `"điều đó có nghĩa là…"`. Hãy viết thẳng chủ ngữ hoặc tách câu.
+  - Tránh cụm dịch thẳng từ `, which…` như `", thứ mà…"`, `", thứ giải thích…"`, `"điều đó có nghĩa là…"` và kiểu tỉnh lược cụt cuối câu theo tiếng Anh (ví dụ `"…thì vẫn là"` dịch từ `"…still is"`). Hãy viết rõ chủ ngữ và vị ngữ cho trọn ý.
   - Ưu tiên **câu chủ động** thay vì bị động kiểu Anh (`được phục vụ bởi`, `được giữ suốt thời gian đó`, `phát sinh từ đó`).
   - Có câu dẫn/chuyển ý mượt giữa các đoạn (`Thực tế là…`, `Điểm dễ dính bẫy ở đây là…`, `Nói gọn lại…`), tránh cảm giác ghép gạch đầu dòng khô cứng.
   - **Bài test đọc thành tiếng:** Nếu đọc nhẩm một câu mà thấy không bao giờ mình nói vậy với đồng nghiệp, viết lại câu đó.
