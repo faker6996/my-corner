@@ -134,7 +134,7 @@ export function SiteHeader({ work }: { work: NavWork }) {
           </Link>
           <button
             type="button"
-            className="inline-flex size-11 items-center justify-center rounded-md border border-line-strong lg:hidden"
+            className="-mr-2 inline-flex size-11 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted lg:hidden"
             aria-label={sheetOpen ? t("closeMenu") : t("openMenu")}
             aria-expanded={sheetOpen}
             onClick={() => setSheetOpen(true)}

@@ -17,7 +17,7 @@ export function LocaleSwitch({ className }: { className?: string }) {
   };
 
   return (
-    <div role="group" aria-label={t("language")} className={cn("flex items-center rounded-md border border-line font-mono text-xs", className)}>
+    <div role="group" aria-label={t("language")} className={cn("flex items-center rounded-md border border-line p-0.5 font-mono text-[11px]", className)}>
       {routing.locales.map((code) => (
         <button
           key={code}
@@ -25,9 +25,8 @@ export function LocaleSwitch({ className }: { className?: string }) {
           onClick={() => go(code)}
           aria-pressed={code === locale}
           className={cn(
-            "min-h-9 min-w-9 px-2 uppercase transition-colors",
+            "inline-flex h-8 min-w-8 items-center justify-center rounded-[4px] px-2 uppercase transition-colors",
             code === locale ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground",
-            "first:rounded-l-[5px] last:rounded-r-[5px]",
           )}
         >
           {code}
