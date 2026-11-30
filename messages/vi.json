@@ -471,6 +471,31 @@
       "failed": "Chưa đổi được mật khẩu.",
       "signOutNote": "Sau khi đổi, mọi phiên đăng nhập sẽ bị đăng xuất.",
       "save": "Đổi mật khẩu"
+    },
+    "lint": {
+      "title": "Kiểm tra bài viết",
+      "ready": "Đạt chuẩn để đăng",
+      "summary": "{errors} lỗi · {warnings} gợi ý",
+      "guide": "Xem hướng dẫn viết bài",
+      "title-length": "Tiêu đề nên dài 20–95 ký tự (hiện {length}).",
+      "title-generic": "Tiêu đề chung chung. Nói rõ kết quả hoặc cơ chế thay cho \"Tìm hiểu về…\".",
+      "excerpt-missing": "Thiếu tóm tắt (excerpt).",
+      "excerpt-length": "Tóm tắt nên dài 80–320 ký tự (hiện {length}).",
+      "seo-length": "Mô tả SEO nên dài 120–170 ký tự (hiện {length}).",
+      "cover-missing": "Chưa có ảnh bìa.",
+      "cover-repeated": "Ảnh bìa bị lặp lại trong thân bài.",
+      "opening-missing": "Cần một đoạn mở đầu (tình huống cụ thể) trước tiêu đề mục đầu tiên.",
+      "roadmap-missing": "Thiếu mục \"Trong bài này\" liệt kê bài sẽ trả lời gì.",
+      "headings-few": "Cần ít nhất 3 mục (H2) trong thân bài (hiện {count}).",
+      "heading-generic": "Tiêu đề mục \"{heading}\" là nhãn chung chung; hãy viết thành một phát hiện hoặc quyết định.",
+      "lessons-missing": "Thiếu mục \"Điều rút ra\".",
+      "retro-missing": "Thiếu mục \"Nếu làm lại\".",
+      "image-alt": "Ảnh thiếu alt: {src}",
+      "image-caption": "Ảnh chưa có chú thích (thuộc tính title): {src}",
+      "code-language": "{count} khối code chưa khai báo ngôn ngữ.",
+      "references-missing": "Thiếu tài liệu tham khảo hoặc link nguồn.",
+      "paragraph-long": "{count} đoạn văn dài hơn 5 câu; nên tách nhỏ.",
+      "translation-missing": "Chưa liên kết bản dịch ({locale})."
     }
   }
 }

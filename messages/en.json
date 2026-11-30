@@ -471,6 +471,31 @@
       "failed": "Couldn’t change the password.",
       "signOutNote": "Changing it signs out every session.",
       "save": "Change password"
+    },
+    "lint": {
+      "title": "Post check",
+      "ready": "Ready to publish",
+      "summary": "{errors} errors · {warnings} suggestions",
+      "guide": "Read the writing guide",
+      "title-length": "Titles should be 20–95 characters (now {length}).",
+      "title-generic": "Generic title. State the outcome or mechanism instead of \"Introduction to…\".",
+      "excerpt-missing": "Missing excerpt.",
+      "excerpt-length": "Excerpts should be 80–320 characters (now {length}).",
+      "seo-length": "SEO descriptions should be 120–170 characters (now {length}).",
+      "cover-missing": "No cover image.",
+      "cover-repeated": "The cover image is repeated in the body.",
+      "opening-missing": "Add an opening paragraph (a concrete situation) before the first section heading.",
+      "roadmap-missing": "Missing an \"In this post\" roadmap.",
+      "headings-few": "Use at least 3 body sections (H2) (now {count}).",
+      "heading-generic": "Heading \"{heading}\" is a generic label; write it as a finding or decision.",
+      "lessons-missing": "Missing a \"What we learned\" section.",
+      "retro-missing": "Missing a \"What we'd change\" section.",
+      "image-alt": "Image without alt text: {src}",
+      "image-caption": "Image without a caption (title attribute): {src}",
+      "code-language": "{count} code blocks have no language.",
+      "references-missing": "No references or source links.",
+      "paragraph-long": "{count} paragraphs are longer than 5 sentences; split them.",
+      "translation-missing": "Not linked to its translation ({locale})."
     }
   }
 }

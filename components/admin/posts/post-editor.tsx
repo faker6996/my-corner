@@ -11,6 +11,7 @@ import { api, ApiRequestError } from "@/lib/client/api";
 import { uploadFile } from "@/lib/client/upload";
 import type { Category, Paginated, Post, PostStatus, PostSummary, PostTranslation, Tag } from "@/lib/models";
 import { cn } from "@/lib/utils";
+import { LintPanel } from "./lint-panel";
 
 const UEditor = dynamic(() => import("@underverse-ui/underverse/ueditor"), {
   ssr: false,
@@ -332,6 +333,18 @@ export function PostEditor({
           <Switch checked={form.isFeatured} onCheckedChange={(v) => set("isFeatured", v)} label={t("featured")} />
           <Switch checked={form.allowComments} onCheckedChange={(v) => set("allowComments", v)} label={t("allowComments")} />
         </div>
+
+        <LintPanel
+          draft={{
+            title: form.title,
+            excerpt: form.excerpt || null,
+            seoDescription: form.seoDescription || null,
+            content: form.content,
+            coverImageUrl: form.coverImageUrl || null,
+            locale: form.locale,
+            hasTranslation: form.translationOfId !== null,
+          }}
+        />
 
         <div className="space-y-4 rounded-lg border border-line bg-card p-5">
           <p className="text-sm font-medium">SEO</p>
