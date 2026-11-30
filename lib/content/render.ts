@@ -111,7 +111,12 @@ export function renderArticle(rawHtml: string, options: { figureLabel?: string }
     toc.push({ id, text, level: heading.tagName === "H2" ? 2 : 3 });
   }
 
-  root.querySelectorAll("pre").forEach(highlight);
+  for (const pre of root.querySelectorAll("pre")) {
+    highlight(pre);
+    const lang = pre.getAttribute("data-lang") ?? "";
+    pre.removeAttribute("data-lang");
+    pre.replaceWith(`<div class="code-block" data-lang="${escapeHtml(lang)}">${pre.toString()}</div>`);
+  }
 
   // An image with a title becomes a numbered figure; the title is its caption.
   // (title survives editing in UEditor, unlike a hand-written <figure>.)

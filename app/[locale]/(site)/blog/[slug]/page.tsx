@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
+import { ArticleBody } from "@/components/blog/article-body";
 import { Comments } from "@/components/blog/comments";
 import { PostActions } from "@/components/blog/post-actions";
 import { PostRow } from "@/components/blog/post-card";
-import { TableOfContents } from "@/components/blog/toc";
+import { MobileTableOfContents, TableOfContents } from "@/components/blog/toc";
 import { ViewTracker } from "@/components/blog/view-tracker";
 import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/site/json-ld";
 import { SectionHeading } from "@/components/site/primitives";
@@ -121,7 +122,8 @@ export default async function PostPage({ params }: Props) {
 
       <div className="wrap grid gap-12 pb-20 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
-          <div className="prose-article" dangerouslySetInnerHTML={{ __html: html }} />
+          {toc.length > 1 && <MobileTableOfContents items={toc} />}
+          <ArticleBody html={html} />
 
           {post.tags.length > 0 && (
             <ul className="mt-12 flex flex-wrap gap-2" aria-label={t("tags")}>

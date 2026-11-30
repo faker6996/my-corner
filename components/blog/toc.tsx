@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { TocItem } from "@/lib/content/render";
 import { cn } from "@/lib/utils";
@@ -44,5 +45,34 @@ export function TableOfContents({ items }: { items: TocItem[] }) {
         ))}
       </ol>
     </nav>
+  );
+}
+
+/** Collapsible table of contents shown above the article on narrow viewports. */
+export function MobileTableOfContents({ items }: { items: TocItem[] }) {
+  const t = useTranslations("blog");
+
+  return (
+    <details className="group mb-10 rounded-lg border border-line bg-card lg:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+        <span className="eyebrow text-foreground">{t("toc")}</span>
+        <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <ol className="space-y-1 border-t border-line px-4 py-3">
+        {items.map((item) => (
+          <li key={item.id}>
+            <a
+              href={`#${item.id}`}
+              className={cn(
+                "block py-1 text-sm leading-snug text-muted-foreground transition-colors hover:text-foreground",
+                item.level === 3 && "pl-4",
+              )}
+            >
+              {item.text}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </details>
   );
 }

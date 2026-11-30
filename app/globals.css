@@ -142,7 +142,7 @@
   --radius-lg: 8px;
   --radius-xl: 12px;
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   --ease-soft: cubic-bezier(0.25, 1, 0.5, 1);
   --ease-out-quart: cubic-bezier(0.22, 1, 0.36, 1);
@@ -194,7 +194,7 @@
   font-family: var(--font-serif);
   font-weight: 400;
   letter-spacing: -0.02em;
-  line-height: 0.98;
+  line-height: 1.06;
 }
 
 @utility eyebrow {
@@ -333,16 +333,21 @@
 }
 .prose-article h2 {
   font-family: var(--font-serif);
-  font-size: 2rem;
-  line-height: 1.15;
+  font-size: 1.9rem;
+  font-weight: 500;
+  line-height: 1.22;
   letter-spacing: -0.01em;
-  margin-top: 2.2em;
+  margin-top: 2.3em;
+}
+.prose-article h2:not(:first-child) {
+  border-top: 1px solid var(--line);
+  padding-top: 1.15em;
 }
 .prose-article h3 {
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   font-weight: 600;
-  line-height: 1.35;
-  margin-top: 1.8em;
+  line-height: 1.38;
+  margin-top: 1.75em;
 }
 .prose-article h4 {
   font-weight: 600;
@@ -374,7 +379,7 @@
   list-style: decimal;
 }
 .prose-article li + li {
-  margin-top: 0.4em;
+  margin-top: 0.55em;
 }
 .prose-article li::marker {
   color: var(--muted-ink);
@@ -391,12 +396,20 @@
 .prose-article ul[data-type="taskList"] input {
   accent-color: var(--signal);
 }
+/* Callout / note box for warnings, gotchas and inline summaries */
 .prose-article blockquote {
-  border-left: 2px solid var(--signal);
-  padding-left: 1.2em;
-  font-family: var(--font-serif);
-  font-size: 1.4rem;
-  line-height: 1.45;
+  border-left: 3px solid var(--signal);
+  background: var(--surface-sunk);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: 1rem 1.25rem;
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+.prose-article blockquote > * + * {
+  margin-top: 0.65em;
+}
+.prose-article blockquote strong {
   color: var(--ink);
 }
 .prose-article hr {
@@ -418,6 +431,25 @@
   border-radius: 4px;
   padding: 0.1em 0.35em;
 }
+.prose-article .code-block {
+  position: relative;
+  border-radius: var(--radius);
+  background: #121210;
+  overflow: hidden;
+}
+.prose-article .code-block[data-lang]:not([data-lang=""])::before {
+  content: attr(data-lang);
+  position: absolute;
+  top: 0.65rem;
+  left: 1.25rem;
+  z-index: 1;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8a867d;
+  pointer-events: none;
+}
 .prose-article pre {
   position: relative;
   font-family: var(--font-mono);
@@ -429,17 +461,39 @@
   padding: 1.1rem 1.25rem;
   overflow-x: auto;
 }
-/* Room for the language label so it never sits on top of the first line. */
-.prose-article pre[data-lang]:not([data-lang=""]) {
-  padding-top: 2rem;
+.prose-article .code-block pre {
+  margin: 0;
+  border-radius: 0;
+  padding: 2.5rem 1.25rem 1.15rem;
 }
-.prose-article pre[data-lang]:not([data-lang=""])::before {
-  content: attr(data-lang);
+.prose-article .code-copy-btn {
   position: absolute;
-  top: 0.5rem;
-  right: 0.75rem;
-  font-size: 0.7rem;
-  color: #8a867d;
+  top: 0.35rem;
+  right: 0.5rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0 0.6rem;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #a39f96;
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  cursor: pointer;
+  transition: color 160ms, background-color 160ms, border-color 160ms;
+}
+.prose-article .code-copy-btn:hover,
+.prose-article .code-copy-btn:focus-visible {
+  color: #ffffff;
+  background: rgb(255 255 255 / 0.12);
+  border-color: rgb(255 255 255 / 0.22);
+}
+.prose-article .code-copy-btn[data-copied="true"] {
+  color: #b5d68a;
+  border-color: rgb(181 214 138 / 0.4);
 }
 .prose-article .table-scroll,
 .prose-article .tableWrapper {

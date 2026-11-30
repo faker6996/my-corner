@@ -56,8 +56,8 @@ const GENERIC_HEADINGS = new Set(
 );
 
 const ROADMAP_HEADINGS = /^(trong bài này|bài này gồm|in this (post|article)|what (this post|we) cover)/i;
-const LESSON_HEADINGS = /^(điều rút ra|bài học|những gì (chúng tôi|tôi) học được|what we learned|lessons( learned)?|takeaways)/i;
-const RETRO_HEADINGS = /^(nếu làm lại|điều sẽ làm khác|what we'?d (change|do differently)|if we did it again)/i;
+const LESSON_HEADINGS = /^(điều rút ra|bài học|những gì (chúng tôi|tôi|mình) học được|what (we|i) learned|lessons( learned)?|takeaways)/i;
+const RETRO_HEADINGS = /^(nếu làm lại|điều sẽ làm khác|what (we|i)'?d (change|do differently)|if (we|i) did it again)/i;
 const REFERENCE_HEADINGS = /^(tài liệu tham khảo|tham khảo|references|further reading|đọc tiếp)/i;
 
 // ---- Tiny HTML helpers (regex-based: good enough for linting stored editor output) ----

@@ -69,7 +69,7 @@ components/** (client)  →  lib/client/api.ts  →  /api/*
 ## Giao diện — "Editorial Engineer"
 
 - Token ở `app/globals.css`: nền giấy `--paper`, chữ mực `--ink`, **một** màu nhấn `--signal` (#FF5B1F). Không thêm màu tuỳ tiện, không gradient tím, không glow, không emoji làm icon (dùng `lucide-react`).
-- Font: `display` (Instrument Serif) cho tiêu đề, Geist cho chữ thường, `eyebrow`/mono cho nhãn, số liệu, code.
+- Font: `display` (Newsreader, hỗ trợ tiếng Việt) cho tiêu đề, Geist cho chữ thường, `eyebrow`/mono cho nhãn, số liệu, code.
 - Bố cục: `wrap` (max 1200px, lề hai bên bằng nhau), `section-y`, grid 12 cột; ô grid có nội dung dài cần `min-w-0`.
 - Ưu tiên component của `@underverse-ui/underverse` (Button, Input, Textarea, Modal, Sheet, Badge, Switch, Toast, UEditor…); bo góc chung `borderMode: "md"` đặt ở `components/providers.tsx`.
 - Motion: hero dùng `data-enter` + `--i` (xuất hiện một lần); hover dùng `card-lift`, `link-draw`, `zoom-frame`. Không fade-in theo scroll, không parallax. Tôn trọng `prefers-reduced-motion` (đã xử lý trong CSS).
@@ -78,8 +78,9 @@ components/** (client)  →  lib/client/api.ts  →  /api/*
 
 ## Bài viết blog
 
-- Viết theo `docs/WRITING_GUIDE.md`: mở đầu bằng tình huống cụ thể, H2 là phát hiện/quyết định, có số đo hoặc dấu vết thất bại thật, mục "Điều rút ra" và "Nếu làm lại".
-- Mỗi bài có bản vi và en liên kết bằng `translation_key`. API `PUT /api/admin/posts/:id` thiếu `translationOfId` sẽ **huỷ liên kết**.
+- Viết theo `docs/WRITING_GUIDE.md`: mở đầu bằng tình huống cụ thể, H2 là phát hiện/cơ chế/quyết định, có số đo hoặc dấu vết thất bại thật, mục "Điều rút ra" và "Nếu làm lại".
+- Văn phong tiếng Việt tự nhiên (blog cá nhân): dùng "mình" hoặc "tôi" nhất quán (không dùng "chúng tôi" cho việc cá nhân), tránh câu dịch máy (lạm dụng `;`, `", thứ mà…"`, bị động kiểu Anh), giữ thuật ngữ dev quen dùng (`rolling deploy`, `edge proxy`, `lock queue`…), trình bày bullet có nhãn in đậm và dùng `blockquote` cho lưu ý quan trọng.
+- Mỗi bài có bản vi và en liên kết bằng `translation_key` (viết tự nhiên theo từng ngôn ngữ, không dịch 1–1). API `PUT /api/admin/posts/:id` thiếu `translationOfId` sẽ **huỷ liên kết**.
 - Hình tự vẽ, chữ tiếng Anh; chú thích bằng thuộc tính `title` của ảnh (render thành `<figure>` có đánh số).
 
 ## Code style
