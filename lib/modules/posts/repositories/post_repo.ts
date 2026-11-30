@@ -13,7 +13,7 @@ const SUMMARY_COLUMNS = `
   ), '[]'::json) AS tags`;
 
 const DETAIL_COLUMNS = `${SUMMARY_COLUMNS},
-  p.content, p.allow_comments, p.share_count, p.seo_title, p.seo_description, p.created_at, p.category_id`;
+  p.content, p.allow_comments, p.share_count, p.seo_title, p.seo_description, p.created_at, p.category_id, p.guest_author_name`;
 
 /** Visible to the public: published, or scheduled and already due. */
 const IS_PUBLIC = `p.deleted_at IS NULL AND p.status IN ('published', 'scheduled') AND p.published_at <= NOW()`;
@@ -46,6 +46,7 @@ interface DetailRow extends SummaryRow {
   seo_title: string | null;
   seo_description: string | null;
   created_at: Date;
+  guest_author_name: string | null;
 }
 
 const toSummary = (r: SummaryRow): PostSummary => ({
@@ -76,6 +77,7 @@ const toPost = (r: DetailRow): Post => ({
   seoTitle: r.seo_title,
   seoDescription: r.seo_description,
   createdAt: iso(r.created_at)!,
+  guestAuthorName: r.guest_author_name,
 });
 
 export interface PublicListFilter {
@@ -112,6 +114,8 @@ export interface PostWrite {
   seoDescription: string | null;
   publishedAt: Date | null;
   translationKey: string | null;
+  /** Only written on insert (guest submissions); updates keep whatever byline the post has. */
+  guestAuthorName?: string | null;
 }
 
 async function list(where: string[], params: Params, page: number, pageSize: number, order: string): Promise<Paginated<PostSummary>> {
@@ -216,11 +220,12 @@ export const postRepo = {
   async insert(data: PostWrite, authorId: number, db: Executor): Promise<number> {
     const row = await sqlOne<{ id: number }>(
       `INSERT INTO posts (title, slug, excerpt, content, cover_image_url, locale, category_id, status, is_featured,
-         allow_comments, reading_minutes, seo_title, seo_description, published_at, author_id, translation_key)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+         allow_comments, reading_minutes, seo_title, seo_description, published_at, author_id, translation_key, guest_author_name)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
        RETURNING id`,
       [data.title, data.slug, data.excerpt, data.content, data.coverImageUrl, data.locale, data.categoryId, data.status, data.isFeatured,
-        data.allowComments, data.readingMinutes, data.seoTitle, data.seoDescription, data.publishedAt, authorId, data.translationKey],
+        data.allowComments, data.readingMinutes, data.seoTitle, data.seoDescription, data.publishedAt, authorId, data.translationKey,
+        data.guestAuthorName ?? null],
       db,
     );
     return row!.id;

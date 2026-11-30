@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BlogIndex, parsePage } from "@/components/blog/blog-index";
-import { PageHeader } from "@/components/site/primitives";
+import { ArrowLink, PageHeader } from "@/components/site/primitives";
 import type { Locale } from "@/lib/models";
 import { postApp } from "@/lib/modules/posts/applications/post_app";
 import { taxonomyApp } from "@/lib/modules/taxonomy/applications/taxonomy_app";
@@ -38,7 +38,11 @@ export default async function BlogPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <PageHeader label={t("label")} title={t("title")} lead={t("lead")} />
+      <PageHeader label={t("label")} title={t("title")} lead={t("lead")}>
+        <div className="mt-6">
+          <ArrowLink href="/write">{t("writeCta")}</ArrowLink>
+        </div>
+      </PageHeader>
       <div className="wrap pb-32">
         <BlogIndex basePath="/blog" result={result} categories={categories} tags={tags} query={query} />
       </div>

@@ -29,7 +29,8 @@
     "libraries": "Libraries",
     "projectsColumn": "Projects",
     "allProjects": "All projects",
-    "readDocs": "Read the docs"
+    "readDocs": "Read the docs",
+    "write": "Write for the blog"
   },
   "footer": {
     "signoff": "Reading code, writing code, and sometimes writing about code.",
@@ -130,6 +131,39 @@
     "sentBody": "I’ll reply to the email you left.",
     "sendAnother": "Send another"
   },
+  "write": {
+    "label": "Write for the blog",
+    "title": "Share what you've learned",
+    "lead": "Fixed a nasty bug, tried a technique, or learned something the hard way? Write it up here. Approved articles are published on the blog under your name.",
+    "name": "Display name",
+    "nameError": "Name must be 2 to 80 characters.",
+    "email": "Email",
+    "emailHint": "Only used to tell you the review result. Never shown publicly.",
+    "emailError": "Please enter a valid email.",
+    "language": "Article language",
+    "articleTitle": "Title",
+    "titleError": "Title must be 10 to 255 characters.",
+    "excerpt": "Summary (optional)",
+    "excerptHint": "One or two sentences on what problem the article solves.",
+    "content": "Content",
+    "contentPlaceholder": "Start with a specific situation you ran into…",
+    "contentHint": "At least 300 characters. Code blocks are welcome, plus up to 8 images of 4 MB each.",
+    "contentError": "The article needs at least 300 characters of text.",
+    "consent": "I wrote this article and agree to have it published on the blog under the display name above.",
+    "consentError": "Please confirm you're the author before sending.",
+    "send": "Submit article",
+    "tooMany": "You've sent quite a few articles today. Please try again later.",
+    "checkFields": "Please check the highlighted fields.",
+    "failed": "Couldn't send it. Please try again in a few minutes.",
+    "sentTitle": "Got it, thanks",
+    "sentBody": "Your article will be read and reviewed within a few days. You'll get the result by email.",
+    "sendAnother": "Submit another",
+    "guideLabel": "Articles that get approved",
+    "guide1": "Cover something you built or measured, not a rewrite of the docs.",
+    "guide2": "Include examples, commands or real output readers can follow.",
+    "guide3": "Make each heading a finding or decision, not a generic label.",
+    "guide4": "No ads, no unrelated links."
+  },
   "blog": {
     "label": "Blog",
     "title": "Blog",
@@ -156,7 +190,9 @@
     "linkCopied": "Link copied",
     "relatedLabel": "Keep reading",
     "relatedTitle": "Related posts",
-    "readIn": "{language, select, vi {Read in Vietnamese} other {Read in English}} →"
+    "readIn": "{language, select, vi {Read in Vietnamese} other {Read in English}} →",
+    "writeCta": "Have something to share? Submit an article",
+    "guestByline": "Guest post by {name}"
   },
   "comments": {
     "title": "Comments",
@@ -227,7 +263,8 @@
       "content": "Site content",
       "account": "Account",
       "viewSite": "View site",
-      "logout": "Sign out"
+      "logout": "Sign out",
+      "submissions": "Submissions"
     },
     "common": {
       "add": "Add",
@@ -388,6 +425,29 @@
       "markSpam": "Spam",
       "deleteTitle": "Delete this message?"
     },
+    "submissions": {
+      "title": "Guest submissions",
+      "pending": "Pending",
+      "approved": "Published",
+      "rejected": "Rejected",
+      "spam": "Spam",
+      "empty": "Nothing here.",
+      "category": "Category",
+      "noCategory": "No category",
+      "approve": "Approve and publish",
+      "reject": "Reject",
+      "markSpam": "Mark as spam",
+      "rejectNote": "Reason (emailed to the author)",
+      "rejectNoteHint": "Optional. A short note helps the author revise and resubmit.",
+      "confirmReject": "Reject article",
+      "approvedToast": "Article published",
+      "rejectedToast": "Rejected and author notified",
+      "spamToast": "Marked as spam",
+      "noteLabel": "Note",
+      "viewPost": "View published post",
+      "deleteTitle": "Delete this submission?",
+      "publicHint": "Guests submit at {url}."
+    },
     "projects": {
       "title": "Projects",
       "description": "Feature repositories, write descriptions for repos that lack one, hide the ones you don’t want shown.",
@@ -509,7 +569,6 @@
       "headings-few": "Use at least 3 body sections (H2) (now {count}).",
       "heading-generic": "Heading \"{heading}\" is a generic label; write it as a finding or decision.",
       "lessons-missing": "Missing a \"What we learned\" section.",
-      "retro-missing": "Missing a \"What we'd change\" section.",
       "image-alt": "Image without alt text: {src}",
       "image-caption": "Image without a caption (title attribute): {src}",
       "code-language": "{count} code blocks have no language.",

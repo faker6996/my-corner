@@ -25,12 +25,14 @@ export interface StoredMedia {
 /**
  * Persist an upload under UPLOAD_DIR/yyyy/mm. Raster images are resized to at most
  * 2000px wide and re-encoded as WebP (which also strips metadata). PDFs are stored as-is.
+ * `limits` tightens the defaults for untrusted uploaders (guest submissions); it can never loosen them.
  */
-export async function storeUpload(file: File): Promise<StoredMedia> {
+export async function storeUpload(file: File, limits: { maxBytes?: number; imagesOnly?: boolean } = {}): Promise<StoredMedia> {
+  const maxBytes = Math.min(limits.maxBytes ?? MAX_BYTES, MAX_BYTES);
   if (file.size === 0) throw badRequest("Empty file");
-  if (file.size > MAX_BYTES) throw badRequest("File is larger than 8 MB");
+  if (file.size > maxBytes) throw badRequest(`File is larger than ${Math.round(maxBytes / 1024 / 1024)} MB`);
   const isImage = IMAGE_TYPES.has(file.type);
-  if (!isImage && !FILE_TYPES[file.type]) throw badRequest("Unsupported file type");
+  if (!isImage && (limits.imagesOnly || !FILE_TYPES[file.type])) throw badRequest("Unsupported file type");
 
   const now = new Date();
   const dir = path.join(String(now.getUTCFullYear()), String(now.getUTCMonth() + 1).padStart(2, "0"));

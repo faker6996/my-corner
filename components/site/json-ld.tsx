@@ -38,7 +38,7 @@ export function BreadcrumbJsonLd({ items }: { items: { name: string; url: string
   );
 }
 
-export function ArticleJsonLd({ post, authorName, url }: { post: Post; authorName: string; url: string }) {
+export function ArticleJsonLd({ post, authorName, authorIsOwner, url }: { post: Post; authorName: string; authorIsOwner: boolean; url: string }) {
   return (
     <JsonLd
       data={{
@@ -50,7 +50,8 @@ export function ArticleJsonLd({ post, authorName, url }: { post: Post; authorNam
         dateModified: post.updatedAt,
         inLanguage: post.locale,
         image: post.coverImageUrl ? absoluteUrl(post.coverImageUrl) : undefined,
-        author: { "@type": "Person", name: authorName, url: absoluteUrl("/") },
+        // Guest authors have no profile page on this site, so no url.
+        author: { "@type": "Person", name: authorName, url: authorIsOwner ? absoluteUrl("/") : undefined },
         mainEntityOfPage: url,
         keywords: post.tags.map((t) => t.name).join(", ") || undefined,
       }}

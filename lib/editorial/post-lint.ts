@@ -24,7 +24,6 @@ export type LintRule =
   | "headings-few"
   | "heading-generic"
   | "lessons-missing"
-  | "retro-missing"
   | "image-alt"
   | "image-caption"
   | "code-language"
@@ -57,7 +56,6 @@ const GENERIC_HEADINGS = new Set(
 
 const ROADMAP_HEADINGS = /^(trong bài này|bài này gồm|in this (post|article)|what (this post|we) cover)/i;
 const LESSON_HEADINGS = /^(điều rút ra|bài học|những gì (chúng tôi|tôi|mình) học được|what (we|i) learned|lessons( learned)?|takeaways)/i;
-const RETRO_HEADINGS = /^(nếu làm lại|điều sẽ làm khác|what (we|i)'?d (change|do differently)|if (we|i) did it again)/i;
 const REFERENCE_HEADINGS = /^(tài liệu tham khảo|tham khảo|references|further reading|đọc tiếp)/i;
 
 // ---- Tiny HTML helpers (regex-based: good enough for linting stored editor output) ----
@@ -118,7 +116,6 @@ export function lintPost(post: PostDraft): LintIssue[] {
     if (GENERIC_HEADINGS.has(normalise(heading))) add("warning", "heading-generic", { heading });
   }
   if (!h2s.some((h) => LESSON_HEADINGS.test(h))) add("warning", "lessons-missing");
-  if (!h2s.some((h) => RETRO_HEADINGS.test(h))) add("warning", "retro-missing");
 
   // Images
   for (const [tag] of all(html, /<img\b[^>]*>/gi)) {

@@ -39,6 +39,11 @@ export async function SiteFooter() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link href="/write" className={footerLink}>
+                  {nav("write")}
+                </Link>
+              </li>
             </ul>
           </nav>
 

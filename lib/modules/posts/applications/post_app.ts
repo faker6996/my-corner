@@ -5,7 +5,7 @@ import { transaction, type Executor } from "@/lib/core/db";
 import { makeExcerpt, readingMinutes, slugify } from "@/lib/content/text";
 import { sanitizeArticleHtml } from "@/lib/content/render";
 import { AppError, notFound } from "@/lib/http/errors";
-import type { Post, PostTranslation } from "@/lib/models";
+import type { Locale, Post, PostTranslation } from "@/lib/models";
 import { postRepo, type AdminListFilter, type PostWrite, type PublicListFilter } from "../repositories/post_repo";
 import type { BilingualPostInput, PostInput } from "../schemas";
 
@@ -136,6 +136,37 @@ export const postApp = {
     });
     invalidate(TAGS.posts, TAGS.taxonomy);
     return this.getForAdmin(id);
+  },
+
+  /**
+   * Publish an approved guest submission as a post. Runs inside the caller's transaction so the
+   * submission is marked approved atomically; the caller invalidates caches after commit.
+   */
+  async createGuestPost(
+    guest: { title: string; excerpt: string | null; content: string; locale: Locale; categoryId: number | null; authorName: string },
+    approvedBy: number,
+    db: Executor,
+  ): Promise<{ id: number; slug: string }> {
+    const data = await toWrite({
+      title: guest.title,
+      slug: "",
+      excerpt: guest.excerpt,
+      content: guest.content,
+      coverImageUrl: null,
+      locale: guest.locale,
+      categoryId: guest.categoryId,
+      tagIds: [],
+      status: "published",
+      isFeatured: false,
+      allowComments: true,
+      seoTitle: null,
+      seoDescription: null,
+      publishedAt: null,
+      translationOfId: null,
+    });
+    data.guestAuthorName = guest.authorName;
+    const id = await postRepo.insert(data, approvedBy, db);
+    return { id, slug: data.slug };
   },
 
   async remove(id: number): Promise<void> {

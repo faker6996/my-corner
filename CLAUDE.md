@@ -78,7 +78,7 @@ components/** (client)  →  lib/client/api.ts  →  /api/*
 
 ## Bài viết blog
 
-- Viết theo `docs/WRITING_GUIDE.md`: mở đầu bằng tình huống cụ thể, H2 là phát hiện/cơ chế/quyết định, có số đo hoặc dấu vết thất bại thật, mục "Điều rút ra" và "Nếu làm lại".
+- Viết theo `docs/WRITING_GUIDE.md`: mở đầu bằng tình huống cụ thể, H2 là phát hiện/cơ chế/quyết định, có số đo hoặc dấu vết thất bại thật, mục "Điều rút ra" (mục "Nếu làm lại" chỉ dùng khi phù hợp cho bài kể dự án/postmortem).
 - Văn phong tiếng Việt tự nhiên (blog cá nhân): dùng "mình" hoặc "tôi" nhất quán (không dùng "chúng tôi" cho việc cá nhân), tránh câu dịch máy (lạm dụng `;`, `", thứ mà…"`, bị động kiểu Anh), giữ thuật ngữ dev quen dùng (`rolling deploy`, `edge proxy`, `lock queue`…), trình bày bullet có nhãn in đậm và dùng `blockquote` cho lưu ý quan trọng.
 - Mỗi bài có bản vi và en liên kết bằng `translation_key` (viết tự nhiên theo từng ngôn ngữ, không dịch 1–1). API `PUT /api/admin/posts/:id` thiếu `translationOfId` sẽ **huỷ liên kết**.
 - Hình tự vẽ, chữ tiếng Anh; chú thích bằng thuộc tính `title` của ảnh (render thành `<figure>` có đánh số).

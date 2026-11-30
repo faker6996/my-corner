@@ -13,6 +13,7 @@ import {
   Menu,
   MessageSquare,
   PanelsTopLeft,
+  PenLine,
   Tags,
   UserCog,
   type LucideIcon,
@@ -25,11 +26,12 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { api } from "@/lib/client/api";
 import { cn } from "@/lib/utils";
 
-type NavKey = "dashboard" | "posts" | "taxonomy" | "comments" | "messages" | "projects" | "docs" | "content" | "account";
+type NavKey = "dashboard" | "posts" | "submissions" | "taxonomy" | "comments" | "messages" | "projects" | "docs" | "content" | "account";
 
 const NAV: { key: NavKey; href: string; icon: LucideIcon }[] = [
   { key: "dashboard", href: "/admin", icon: LayoutDashboard },
   { key: "posts", href: "/admin/posts", icon: FileText },
+  { key: "submissions", href: "/admin/submissions", icon: PenLine },
   { key: "taxonomy", href: "/admin/taxonomy", icon: Tags },
   { key: "comments", href: "/admin/comments", icon: MessageSquare },
   { key: "messages", href: "/admin/messages", icon: Mail },

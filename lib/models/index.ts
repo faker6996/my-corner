@@ -62,6 +62,8 @@ export interface Post extends PostSummary {
   seoTitle: string | null;
   seoDescription: string | null;
   createdAt: string;
+  /** Set when the post came from an approved guest submission; shown as the byline. */
+  guestAuthorName: string | null;
 }
 
 /** Another-language version of a post. */
@@ -71,6 +73,25 @@ export interface PostTranslation {
   slug: string;
   title: string;
   status: PostStatus;
+}
+
+export type SubmissionStatus = "pending" | "approved" | "rejected" | "spam";
+
+/** Guest article waiting for (or past) admin review. */
+export interface Submission {
+  id: number;
+  authorName: string;
+  authorEmail: string;
+  title: string;
+  excerpt: string | null;
+  content: string;
+  locale: Locale;
+  status: SubmissionStatus;
+  reviewNote: string | null;
+  postId: number | null;
+  postSlug: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
 }
 
 export type CommentStatus = "visible" | "hidden" | "spam";

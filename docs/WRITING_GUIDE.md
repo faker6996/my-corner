@@ -26,8 +26,8 @@ Không ép mọi chủ đề vào một giọng báo cáo duy nhất. Chọn khu
 | Thân bài | Kể theo đúng diễn biến thực tế: bắt đầu đơn giản → điều gì hỏng → vì sao → đổi thành gì → đo được gì. Đừng giấu phương án sai đầu tiên. |
 | Tiêu đề mục (H2) | Mỗi H2 là một **phát hiện, cơ chế hoặc quyết định**, không dùng nhãn chung chung kiểu "Giới thiệu", "Kết quả", "Kết luận". |
 | Lưu ý / Gotchas | Dùng khối `blockquote` (`> **Lưu ý:** …`) cho cảnh báo quan trọng, cạm bẫy production hoặc tóm tắt ngắn giữa bài. |
-| Bài học | Mục "Điều rút ra" (hoặc "Bài học rút ra"), mỗi bài học là một H3 khẳng định gọn kèm 1–2 câu giải thích. |
-| Nếu làm lại | Thành thật về giới hạn, đánh đổi và thứ sẽ làm khác. Kết bằng 1–2 câu chốt nhẹ (mời bạn đọc góp ý hoặc chia sẻ cách làm ở phần bình luận). |
+| Bài học | Mục "Điều rút ra" (hoặc "Bài học rút ra"), mỗi bài học là một H3 khẳng định gọn kèm 1–2 câu giải thích, kèm 1–2 câu chốt nhẹ mời bạn đọc bình luận. |
+| Nếu làm lại *(tuỳ chọn)* | Chỉ thêm cho bài kể dự án/postmortem khi thực sự có thứ tiếc là chưa làm sớm hơn; không cần ép vào bài sổ tay/hướng dẫn. |
 | Tài liệu tham khảo | Chỉ link chính thức, đã mở thử từng link. |
 
 ## Văn phong tiếng Việt tự nhiên
@@ -77,7 +77,7 @@ Không ép mọi chủ đề vào một giọng báo cáo duy nhất. Chọn khu
 - [ ] Có ít nhất một con số đo được hoặc một dấu vết thất bại thật.
 - [ ] Bản tiếng Việt đọc tự nhiên: ngôi xưng nhất quán, không lạm dụng `;`, không dùng `", thứ mà…"`, giữ thuật ngữ dev quen dùng.
 - [ ] Danh sách và lưu ý (`blockquote`) trình bày gọn, dễ đọc lướt.
-- [ ] Có mục "Điều rút ra", "Nếu làm lại" và 1–2 câu chốt nhẹ ở cuối.
+- [ ] Có mục "Điều rút ra" và 1–2 câu chốt nhẹ ở cuối.
 - [ ] Hình có `title` (chú thích) và `alt`; không trùng ảnh bìa.
 - [ ] Code khớp repo; link tham khảo đã mở thử.
 - [ ] Có bản dịch và đã liên kết (`translationOfId`).

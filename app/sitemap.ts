@@ -6,7 +6,7 @@ import { absoluteUrl } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
-const STATIC_PATHS = ["", "/projects", "/blog", "/docs", "/about", "/contact"];
+const STATIC_PATHS = ["", "/projects", "/blog", "/docs", "/about", "/contact", "/write"];
 
 const alternates = (path: string) => ({
   languages: {

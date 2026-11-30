@@ -29,7 +29,8 @@
     "libraries": "Thư viện",
     "projectsColumn": "Dự án",
     "allProjects": "Tất cả dự án",
-    "readDocs": "Đọc tài liệu"
+    "readDocs": "Đọc tài liệu",
+    "write": "Viết bài"
   },
   "footer": {
     "signoff": "Đọc code, viết code, và thỉnh thoảng viết về code.",
@@ -130,6 +131,39 @@
     "sentBody": "Tôi sẽ trả lời qua email bạn để lại.",
     "sendAnother": "Gửi tin khác"
   },
+  "write": {
+    "label": "Viết cùng blog",
+    "title": "Gửi bài chia sẻ kinh nghiệm",
+    "lead": "Bạn có một lỗi đã gỡ, một kỹ thuật đã thử hay một bài học khi làm nghề? Viết ra đây. Bài được duyệt sẽ đăng trên blog kèm tên bạn.",
+    "name": "Tên hiển thị",
+    "nameError": "Tên cần từ 2 đến 80 ký tự.",
+    "email": "Email",
+    "emailHint": "Chỉ dùng để báo kết quả duyệt, không hiển thị công khai.",
+    "emailError": "Email chưa đúng định dạng.",
+    "language": "Ngôn ngữ của bài",
+    "articleTitle": "Tiêu đề",
+    "titleError": "Tiêu đề cần từ 10 đến 255 ký tự.",
+    "excerpt": "Tóm tắt (không bắt buộc)",
+    "excerptHint": "1–2 câu nói bài viết giải quyết vấn đề gì.",
+    "content": "Nội dung",
+    "contentPlaceholder": "Bắt đầu bằng một tình huống cụ thể bạn từng gặp…",
+    "contentHint": "Tối thiểu 300 ký tự. Có thể chèn code block và tối đa 8 ảnh, mỗi ảnh không quá 4 MB.",
+    "contentError": "Bài viết cần ít nhất 300 ký tự nội dung.",
+    "consent": "Tôi là tác giả của bài viết và đồng ý để bài được đăng trên blog kèm tên hiển thị ở trên.",
+    "consentError": "Bạn cần xác nhận quyền tác giả trước khi gửi.",
+    "send": "Gửi bài",
+    "tooMany": "Hôm nay bạn đã gửi khá nhiều bài. Thử lại sau nhé.",
+    "checkFields": "Kiểm tra lại các ô được đánh dấu.",
+    "failed": "Chưa gửi được. Thử lại sau ít phút.",
+    "sentTitle": "Đã nhận bài của bạn",
+    "sentBody": "Bài sẽ được đọc và duyệt trong vài ngày. Kết quả được gửi về email bạn đã nhập.",
+    "sendAnother": "Gửi bài khác",
+    "guideLabel": "Bài dễ được duyệt khi",
+    "guide1": "Viết về điều bạn đã làm hoặc đã đo, không chép lại tài liệu.",
+    "guide2": "Có ví dụ, lệnh hoặc output thật mà người đọc làm theo được.",
+    "guide3": "Mỗi mục nói một phát hiện hay quyết định, không dùng tiêu đề chung chung.",
+    "guide4": "Không quảng cáo, không chèn link không liên quan."
+  },
   "blog": {
     "label": "Blog",
     "title": "Blog",
@@ -156,7 +190,9 @@
     "linkCopied": "Đã sao chép đường dẫn",
     "relatedLabel": "Đọc tiếp",
     "relatedTitle": "Bài liên quan",
-    "readIn": "{language, select, en {Đọc bằng tiếng Anh} other {Đọc bằng tiếng Việt}} →"
+    "readIn": "{language, select, en {Đọc bằng tiếng Anh} other {Đọc bằng tiếng Việt}} →",
+    "writeCta": "Có kinh nghiệm muốn chia sẻ? Gửi bài viết",
+    "guestByline": "Khách mời: {name}"
   },
   "comments": {
     "title": "Bình luận",
@@ -227,7 +263,8 @@
       "content": "Nội dung trang",
       "account": "Tài khoản",
       "viewSite": "Xem site",
-      "logout": "Đăng xuất"
+      "logout": "Đăng xuất",
+      "submissions": "Bài khách gửi"
     },
     "common": {
       "add": "Thêm",
@@ -388,6 +425,29 @@
       "markSpam": "Spam",
       "deleteTitle": "Xoá tin nhắn này?"
     },
+    "submissions": {
+      "title": "Bài khách gửi",
+      "pending": "Chờ duyệt",
+      "approved": "Đã đăng",
+      "rejected": "Từ chối",
+      "spam": "Spam",
+      "empty": "Không có bài nào ở mục này.",
+      "category": "Danh mục",
+      "noCategory": "Không chọn danh mục",
+      "approve": "Duyệt và đăng",
+      "reject": "Từ chối",
+      "markSpam": "Đánh dấu spam",
+      "rejectNote": "Lý do (gửi kèm email cho tác giả)",
+      "rejectNoteHint": "Không bắt buộc. Một góp ý ngắn giúp tác giả sửa và gửi lại.",
+      "confirmReject": "Từ chối bài",
+      "approvedToast": "Đã đăng bài",
+      "rejectedToast": "Đã từ chối và báo cho tác giả",
+      "spamToast": "Đã đánh dấu spam",
+      "noteLabel": "Ghi chú",
+      "viewPost": "Xem bài đã đăng",
+      "deleteTitle": "Xoá bài gửi này?",
+      "publicHint": "Khách gửi bài tại {url}."
+    },
     "projects": {
       "title": "Dự án",
       "description": "Chọn repo để làm nổi bật, viết mô tả cho repo chưa có, ẩn repo không muốn hiện.",
@@ -509,7 +569,6 @@
       "headings-few": "Cần ít nhất 3 mục (H2) trong thân bài (hiện {count}).",
       "heading-generic": "Tiêu đề mục \"{heading}\" là nhãn chung chung; hãy viết thành một phát hiện hoặc quyết định.",
       "lessons-missing": "Thiếu mục \"Điều rút ra\".",
-      "retro-missing": "Thiếu mục \"Nếu làm lại\".",
       "image-alt": "Ảnh thiếu alt: {src}",
       "image-caption": "Ảnh chưa có chú thích (thuộc tính title): {src}",
       "code-language": "{count} khối code chưa khai báo ngôn ngữ.",

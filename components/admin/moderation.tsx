@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { ConfirmButton } from "./confirm-button";
 import { useAdminList } from "./use-admin-list";
 
-function FilterTabs<S extends string>({ value, options, onChange }: { value: S | undefined; options: { value: S | undefined; label: string }[]; onChange: (v: S | undefined) => void }) {
+export function FilterTabs<S extends string>({ value, options, onChange }: { value: S | undefined; options: { value: S | undefined; label: string }[]; onChange: (v: S | undefined) => void }) {
   return (
     <div className="mb-6">
       <SegmentedControl

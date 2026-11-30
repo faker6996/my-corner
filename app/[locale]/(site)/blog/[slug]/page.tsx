@@ -28,17 +28,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const description = post.seoDescription ?? post.excerpt ?? undefined;
   const [translations, site] = await Promise.all([postApp.translations(post), settingsApp.site(post.locale)]);
   const languages = articleLanguages([post, ...translations]);
+  const author = post.guestAuthorName ?? site.profile.name;
   return {
     title: post.seoTitle ?? post.title,
     description,
     alternates: { canonical: `/${post.locale}/blog/${post.slug}`, languages },
-    authors: [{ name: site.profile.name }],
+    authors: [{ name: author }],
     keywords: post.tags.map((t) => t.name),
     openGraph: {
       type: "article",
       url: `/${post.locale}/blog/${post.slug}`,
       locale: post.locale === "vi" ? "vi_VN" : "en_US",
-      authors: [site.profile.name],
+      authors: [author],
       section: post.category?.name,
       title: post.seoTitle ?? post.title,
       description,
@@ -75,7 +76,7 @@ export default async function PostPage({ params }: Props) {
 
   return (
     <article>
-      <ArticleJsonLd post={post} authorName={site.profile.name} url={url} />
+      <ArticleJsonLd post={post} authorName={post.guestAuthorName ?? site.profile.name} authorIsOwner={!post.guestAuthorName} url={url} />
       <BreadcrumbJsonLd
         items={[
           { name: t("label"), url: absoluteUrl(`/${post.locale}/blog`) },
@@ -108,7 +109,7 @@ export default async function PostPage({ params }: Props) {
           </p>
         )}
         <p className="eyebrow mt-8 flex flex-wrap gap-x-4 gap-y-1" style={{ "--i": 3 } as React.CSSProperties}>
-          <span>{site.profile.name}</span>
+          <span>{post.guestAuthorName ? t("guestByline", { name: post.guestAuthorName }) : site.profile.name}</span>
           {post.publishedAt && <time dateTime={post.publishedAt}>{format.dateTime(new Date(post.publishedAt), { dateStyle: "long" })}</time>}
           <span>{t("readingTime", { minutes: post.readingMinutes })}</span>
           {otherLanguage && (
