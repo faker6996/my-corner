@@ -135,7 +135,8 @@ export function lintPost(post: PostDraft): LintIssue[] {
   if (!h2s.some((h) => REFERENCE_HEADINGS.test(h)) && !/<a\s[^>]*href="https?:\/\//i.test(html)) add("warning", "references-missing");
 
   // Paragraph length
-  const longParagraphs = all(html, /<p[^>]*>([\s\S]*?)<\/p>/gi).filter((m) => sentences(m[1]) > 5).length;
+  // `<p(?:\s[^>]*)?>` so <pre> blocks are not mistaken for paragraphs.
+  const longParagraphs = all(html, /<p(?:\s[^>]*)?>([\s\S]*?)<\/p>/gi).filter((m) => sentences(m[1]) > 5).length;
   if (longParagraphs) add("warning", "paragraph-long", { count: longParagraphs });
 
   // Bilingual
