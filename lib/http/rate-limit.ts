@@ -8,9 +8,11 @@ async function hit(key: string, windowSeconds: number): Promise<number> {
   const client = redis();
   if (client && client.status === "ready") {
     try {
-      const count = await client.incr(`rl:${key}`);
-      if (count === 1) await client.expire(`rl:${key}`, windowSeconds);
-      return count;
+      // One round trip, and the TTL is set even if the process dies right after INCR
+      // (two separate calls could leave a counter without expiry: a permanent block).
+      const results = await client.multi().incr(`rl:${key}`).expire(`rl:${key}`, windowSeconds, "NX").exec();
+      const count = results?.[0]?.[1];
+      if (typeof count === "number") return count;
     } catch {
       // fall through to in-memory limiter
     }

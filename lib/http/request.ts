@@ -30,8 +30,19 @@ export function parseId(value: string): number {
   return parsed.data;
 }
 
+/**
+ * Client IP behind TRUSTED_PROXY_HOPS reverse proxies.
+ * X-Forwarded-For is "client-supplied…, client, proxy1, …": only the entries our own proxies
+ * appended can be trusted, so count from the right. The left-most entry is attacker-controlled.
+ */
 export function clientIp(req: NextRequest): string {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "unknown";
+  const hops = env().TRUSTED_PROXY_HOPS;
+  const forwarded = (req.headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (hops > 0 && forwarded.length > 0) return forwarded[Math.max(0, forwarded.length - hops)];
+  return req.headers.get("x-real-ip") || "unknown";
 }
 
 /**

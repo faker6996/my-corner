@@ -17,6 +17,8 @@ const schema = z.object({
   SMTP_FROM: z.string().optional(),
   CONTACT_TO_EMAIL: z.string().optional(),
   UPLOAD_DIR: z.string().default("./data/uploads"),
+  /** Reverse proxies in front of the app that append to X-Forwarded-For (edge + nginx = 2). */
+  TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
 });
 
 export type Env = z.infer<typeof schema>;
