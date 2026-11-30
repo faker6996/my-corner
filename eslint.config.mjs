@@ -71,6 +71,21 @@ export default [
       "no-restricted-imports": ["error", { paths: [{ name: "next/cache", message: "Use cached()/invalidate() from @/lib/core/cache." }] }],
     },
   },
+  // Localised routes must keep the locale prefix: use the next-intl navigation helpers.
+  {
+    files: ["app/\\[locale\\]/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "next/cache", message: "Use cached()/invalidate() from @/lib/core/cache." },
+            { name: "next/link", message: "Use Link from @/i18n/navigation so the locale prefix is kept." },
+          ],
+        },
+      ],
+    },
+  },
   {
     files: ["lib/core/logger.ts"],
     rules: { "no-console": "off" },
