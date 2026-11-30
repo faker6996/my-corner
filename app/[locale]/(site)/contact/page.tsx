@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageAlternates } from "@/lib/seo";
+import { pageMeta } from "@/lib/seo";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ContactForm } from "@/components/site/contact-form";
 import { ArrowLink, PageHeader } from "@/components/site/primitives";
@@ -9,7 +9,7 @@ import { settingsApp } from "@/lib/modules/settings/applications/settings_app";
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "contact" });
-  return { title: t("title"), description: t("lead"), alternates: pageAlternates(locale, "/contact") };
+  return { title: t("title"), description: t("lead"), ...pageMeta(locale, "/contact") };
 }
 
 export default async function ContactPage({ params }: { params: Promise<{ locale: Locale }> }) {

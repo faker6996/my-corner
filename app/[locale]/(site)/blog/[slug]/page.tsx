@@ -11,8 +11,9 @@ import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/site/json-ld";
 import { SectionHeading } from "@/components/site/primitives";
 import { CoverImage } from "@/components/ui/cover-image";
 import { Link } from "@/i18n/navigation";
-import { renderArticle } from "@/lib/content/render";
+import { articleImageUrls, renderArticle } from "@/lib/content/render";
 import type { Locale } from "@/lib/models";
+import { imageSizes } from "@/lib/modules/media/media_module";
 import { postApp } from "@/lib/modules/posts/applications/post_app";
 import { settingsApp } from "@/lib/modules/settings/applications/settings_app";
 import { articleLanguages } from "@/lib/seo";
@@ -60,10 +61,16 @@ export default async function PostPage({ params }: Props) {
   const inPageLocale = translations.find((tr) => tr.locale === locale);
   if (post.locale !== locale && inPageLocale) redirect(`/${locale}/blog/${inPageLocale.slug}`);
 
-  const [t, format, related, site] = await Promise.all([getTranslations("blog"), getFormatter(), postApp.related(post), settingsApp.site(locale)]);
+  const [t, format, related, site, sizes] = await Promise.all([
+    getTranslations("blog"),
+    getFormatter(),
+    postApp.related(post),
+    settingsApp.site(locale),
+    imageSizes(articleImageUrls(post.content)),
+  ]);
   const otherLanguage = translations.find((tr) => tr.locale !== post.locale);
   // Figure labels follow the article's own language, not the page locale.
-  const { html, toc } = renderArticle(post.content, { figureLabel: post.locale === "vi" ? "Hình" : "Figure" });
+  const { html, toc } = renderArticle(post.content, { figureLabel: post.locale === "vi" ? "Hình" : "Figure", imageSizes: sizes });
   const url = absoluteUrl(`/${post.locale}/blog/${post.slug}`);
 
   return (

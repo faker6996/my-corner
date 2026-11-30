@@ -6,11 +6,12 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { Providers } from "@/components/providers";
 import { routing } from "@/i18n/routing";
-import { pageAlternates } from "@/lib/seo";
+import { baseOpenGraph, pageAlternates } from "@/lib/seo";
 import { siteUrl, SITE_NAME } from "@/lib/site";
 
 const sans = Geist({ subsets: ["latin", "latin-ext", "vietnamese"], variable: "--font-geist", display: "swap" });
-const mono = Geist_Mono({ subsets: ["latin", "vietnamese"], variable: "--font-geist-mono", display: "swap" });
+// Mono is only used for small labels and code: not worth a preload competing with the hero fonts.
+const mono = Geist_Mono({ subsets: ["latin", "vietnamese"], variable: "--font-geist-mono", display: "swap", preload: false });
 const display = Bricolage_Grotesque({ subsets: ["latin", "latin-ext", "vietnamese"], axes: ["opsz"], variable: "--font-bricolage", display: "swap" });
 
 // Applied before paint so the page never flashes the wrong theme.
@@ -36,13 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: t("description"),
     applicationName: SITE_NAME,
     alternates: { ...pageAlternates(locale), types: { "application/rss+xml": "/rss.xml" } },
-    openGraph: {
-      type: "website",
-      siteName: SITE_NAME,
-      url: `/${locale}`,
-      locale: locale === "vi" ? "vi_VN" : "en_US",
-      alternateLocale: locale === "vi" ? ["en_US"] : ["vi_VN"],
-    },
+    openGraph: baseOpenGraph(locale, `/${locale}`),
     robots: { index: true, follow: true, "max-image-preview": "large" },
     twitter: { card: "summary_large_image" },
   };

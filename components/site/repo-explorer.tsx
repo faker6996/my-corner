@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { GitFork, Search, Star } from "lucide-react";
+import { Combobox } from "@underverse-ui/underverse";
 import type { GithubRepo } from "@/lib/models";
 import { cn } from "@/lib/utils";
 
@@ -15,6 +16,11 @@ export function RepoExplorer({ repos }: { repos: GithubRepo[] }) {
   const [query, setQuery] = useState("");
   const [language, setLanguage] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>("pushed");
+  const sortOptions = [
+    { value: "pushed", label: t("sortRecent") },
+    { value: "stars", label: t("sortStars") },
+    { value: "name", label: t("sortName") },
+  ];
 
   const languages = useMemo(() => {
     const counts = new Map<string, number>();
@@ -43,18 +49,18 @@ export function RepoExplorer({ repos }: { repos: GithubRepo[] }) {
             className="h-11 w-full rounded-md border border-line-strong bg-card pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground"
           />
         </label>
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
-          {t("sortBy")}
-          <select
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <span aria-hidden className="whitespace-nowrap">{t("sortBy")}</span>
+          <Combobox
+            label={t("sortBy")}
+            labelClassName="sr-only"
+            className="min-w-44"
+            options={sortOptions}
             value={sort}
-            onChange={(e) => setSort(e.target.value as Sort)}
-            className="h-11 rounded-md border border-line-strong bg-card px-3 text-foreground outline-none focus:border-foreground"
-          >
-            <option value="pushed">{t("sortRecent")}</option>
-            <option value="stars">{t("sortStars")}</option>
-            <option value="name">{t("sortName")}</option>
-          </select>
-        </label>
+            onChange={(value) => setSort((value || "pushed") as Sort)}
+            enableSearch={false}
+          />
+        </div>
       </div>
 
       <div role="group" aria-label={t("language")} className="mt-4 flex flex-wrap gap-2">

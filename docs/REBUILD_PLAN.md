@@ -17,7 +17,9 @@
 
 **Khác với plan ban đầu:** dùng database mới `my_corner` (role riêng) trên Postgres dùng chung `inf_vn_db` thay vì migrate DB cũ (không tồn tại DB cũ của my-corner); `database/schema.sql` thay `create_table.sql`; bảng `featured_projects` đổi tên thành `projects` + `hidden_repos`.
 
-**Còn mở:** SMTP chưa cấu hình (form liên hệ vẫn lưu DB, chưa gửi mail; quên mật khẩu chưa gửi được); Jenkins job + credential cần tạo trên UI; Lighthouse chưa đo.
+**Đã xong:** SMTP đã cấu hình (`.env`, `.env.prod`); Jenkins job + credential `my-corner-env-dev` đã tạo.
+
+**Còn mở:** Lighthouse chưa đo.
 
 ---
 

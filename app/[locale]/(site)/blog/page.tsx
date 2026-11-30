@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageAlternates } from "@/lib/seo";
+import { pageMeta } from "@/lib/seo";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BlogIndex, parsePage } from "@/components/blog/blog-index";
 import { PageHeader } from "@/components/site/primitives";
@@ -19,8 +19,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     title: t("title"),
     description: t("lead"),
     // Each paginated page is its own canonical URL; search results are not indexed.
-    alternates: pageAlternates(locale, "/blog", pageNumber > 1 ? `page=${pageNumber}` : undefined),
-    robots: q ? { index: false } : undefined,
+    ...pageMeta(locale, "/blog", pageNumber > 1 ? `page=${pageNumber}` : undefined),
+    // Only set when needed: `robots: undefined` would drop the layout's directives (max-image-preview).
+    ...(q ? { robots: { index: false, follow: true } } : {}),
   };
 }
 

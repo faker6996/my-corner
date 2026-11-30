@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
-import { pageAlternates } from "@/lib/seo";
+import { pageMeta } from "@/lib/seo";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Download } from "lucide-react";
 import { CoverImage } from "@/components/ui/cover-image";
+import { ProfilePageJsonLd } from "@/components/site/json-ld";
 import { ArrowLink, ButtonLink, PageHeader, SectionHeading } from "@/components/site/primitives";
+import { makeExcerpt } from "@/lib/content/text";
 import type { Locale } from "@/lib/models";
 import { settingsApp } from "@/lib/modules/settings/applications/settings_app";
+import { absoluteUrl } from "@/lib/site";
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "about" });
-  return { title: t("title"), alternates: pageAlternates(locale, "/about") };
+  const [t, site] = await Promise.all([getTranslations({ locale, namespace: "about" }), settingsApp.site(locale)]);
+  // The intro entered in /admin describes the person; the layout's site-wide description does not.
+  const description = site.profile.intro ? makeExcerpt(site.profile.intro, 160) : undefined;
+  return { title: t("title"), ...(description ? { description } : {}), ...pageMeta(locale, "/about") };
 }
 
 export default async function AboutPage({ params }: { params: Promise<{ locale: Locale }> }) {
@@ -23,6 +28,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
 
   return (
     <>
+      <ProfilePageJsonLd site={site} url={absoluteUrl(`/${locale}/about`)} />
       <PageHeader label={t("label")} title={profile.name} lead={profile.headline || undefined}>
         {contact.cvUrl && (
           <div className="mt-8">

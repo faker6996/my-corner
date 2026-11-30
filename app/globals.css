@@ -209,6 +209,11 @@
   padding-block: clamp(72px, 10vw, 128px);
 }
 
+/* For a section that follows another section-y: stacking both paddings leaves a double gap. */
+@utility section-b {
+  padding-bottom: clamp(72px, 10vw, 128px);
+}
+
 @utility hairline {
   border-color: var(--line);
 }
@@ -430,6 +435,13 @@
   border: 1px solid var(--line);
   border-radius: 4px;
   padding: 0.1em 0.35em;
+  /* Commands like `df -i` must not split at the space or hyphen on narrow screens. */
+  white-space: nowrap;
+}
+/* Long paths/URLs would overflow the column instead; renderArticle() marks them. */
+.prose-article :not(pre) > code[data-long] {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .prose-article .code-block {
   position: relative;

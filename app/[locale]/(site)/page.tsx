@@ -45,7 +45,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
             {profile.name}
             {profile.location && ` — ${profile.location}`}
           </p>
-          <h1 className="display text-[clamp(3rem,7.4vw,6.5rem)]" style={stagger(1)}>
+          <h1 className="display text-[clamp(3rem,7.4vw,6.5rem)] tracking-[-0.025em]" style={stagger(1)}>
             {profile.headline || t("heroFallback")}
             <span className="cursor" aria-hidden />
           </h1>
@@ -106,7 +106,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
       </section>
 
       {/* Statement: the page's one dealt moment (word-highlight) ------------- */}
-      <section className="border-y border-line" aria-label={t("statementLabel")}>
+      <section className="border-t border-line" aria-label={t("statementLabel")}>
         <div className="wrap flex flex-col justify-center py-20 md:min-h-[80dvh] md:py-24">
           <p className="eyebrow mb-10">
             <span className="text-signal-ink">—</span> {t("statementLabel")}
@@ -145,7 +145,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
       </section>
 
       {/* Writing ---------------------------------------------------------- */}
-      <section className="wrap section-y" aria-labelledby="writing">
+      <section className="wrap section-b" aria-labelledby="writing">
         <SectionHeading
           index="02"
           label={t("writingLabel")}
@@ -165,10 +165,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
 
       {/* About ------------------------------------------------------------ */}
       {(profile.bio || skills.groups.length > 0) && (
-        <section className="wrap section-y" aria-labelledby="about">
+        <section className="wrap section-b" aria-labelledby="about">
           <SectionHeading index="03" label={t("aboutLabel")} title={<span id="about">{t("aboutTitle")}</span>} action={{ href: "/about", label: t("aboutMore") }} />
           <div className="grid gap-12 md:grid-cols-12">
-            {profile.bio && <p className="whitespace-pre-line text-lg text-muted-foreground md:col-span-6 line-clamp-[8]">{profile.bio}</p>}
+            {/* First paragraph only: line-clamp on multi-paragraph pre-line text cuts mid-sentence. */}
+            {profile.bio && <p className="whitespace-pre-line text-lg text-muted-foreground md:col-span-6">{profile.bio.split(/\n{2,}/)[0]}</p>}
             {skills.groups.length > 0 && (
               <dl className="grid gap-6 sm:grid-cols-2 md:col-span-6">
                 {skills.groups.slice(0, 4).map((group) => (

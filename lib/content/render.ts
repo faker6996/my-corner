@@ -93,8 +93,22 @@ function highlight(pre: HTMLElement) {
  * Sanitise stored HTML, then enhance it for reading:
  * stable heading ids + table of contents, syntax-highlighted code, scrollable tables.
  */
-export function renderArticle(rawHtml: string, options: { figureLabel?: string } = {}): RenderedArticle {
+export interface ImageSize {
+  width: number;
+  height: number;
+}
+
+/** Local upload URLs (/uploads/…) referenced by <img> in stored article HTML. */
+export function articleImageUrls(html: string): string[] {
+  return [...new Set(Array.from(html.matchAll(/<img\b[^>]*\ssrc="(\/uploads\/[^"]+)"/gi), (m) => m[1]))];
+}
+
+/** Inline code longer than this may wrap; shorter commands stay on one line (see globals.css). */
+const LONG_INLINE_CODE = 32;
+
+export function renderArticle(rawHtml: string, options: { figureLabel?: string; imageSizes?: Record<string, ImageSize> } = {}): RenderedArticle {
   const figureLabel = options.figureLabel ?? "Figure";
+  const imageSizes = options.imageSizes ?? {};
   // blockTextElements: {} so <pre><code> is parsed as elements, not raw text.
   const root = parse(sanitizeArticleHtml(rawHtml), { blockTextElements: {} });
   const toc: TocItem[] = [];
@@ -116,6 +130,19 @@ export function renderArticle(rawHtml: string, options: { figureLabel?: string }
     const lang = pre.getAttribute("data-lang") ?? "";
     pre.removeAttribute("data-lang");
     pre.replaceWith(`<div class="code-block" data-lang="${escapeHtml(lang)}">${pre.toString()}</div>`);
+  }
+
+  // Intrinsic size lets the browser reserve space before the lazy image loads (no layout shift).
+  for (const img of root.querySelectorAll("img")) {
+    const size = imageSizes[img.getAttribute("src") ?? ""];
+    if (size && !img.getAttribute("width")) {
+      img.setAttribute("width", String(size.width));
+      img.setAttribute("height", String(size.height));
+    }
+  }
+
+  for (const code of root.querySelectorAll("code")) {
+    if (code.parentNode?.tagName !== "PRE" && code.textContent.length > LONG_INLINE_CODE) code.setAttribute("data-long", "");
   }
 
   // An image with a title becomes a numbered figure; the title is its caption.

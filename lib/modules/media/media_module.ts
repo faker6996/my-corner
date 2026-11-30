@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { cached, TAGS } from "@/lib/core/cache";
 import { sql } from "@/lib/core/db";
 import { env } from "@/lib/core/env";
 import { badRequest, notFound } from "@/lib/http/errors";
@@ -74,3 +75,21 @@ export async function readUpload(segments: string[]): Promise<{ body: Buffer; mi
     throw notFound();
   }
 }
+
+/**
+ * Stored pixel size of uploaded images, keyed by public URL (/uploads/…).
+ * Cached with posts: an article's images only change when the post is saved.
+ */
+export const imageSizes = cached(
+  async (urls: string[]): Promise<Record<string, { width: number; height: number }>> => {
+    if (urls.length === 0) return {};
+    const paths = urls.map((url) => url.replace(/^\/uploads\//, ""));
+    const rows = await sql<{ path: string; width: number; height: number }>(
+      `SELECT path, width, height FROM media WHERE path = ANY($1) AND width IS NOT NULL AND height IS NOT NULL`,
+      [paths],
+    );
+    return Object.fromEntries(rows.map((r) => [`/uploads/${r.path}`, { width: r.width, height: r.height }]));
+  },
+  "media:image-sizes",
+  [TAGS.posts],
+);

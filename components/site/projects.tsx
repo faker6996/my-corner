@@ -3,7 +3,7 @@ import { Star } from "lucide-react";
 import { CoverImage } from "@/components/ui/cover-image";
 import type { GithubRepo } from "@/lib/models";
 import type { ShowcaseProject } from "@/lib/modules/projects/applications/project_app";
-import { formatNumber } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 import { CopyCommand } from "./copy-command";
 import { ArrowLink, Pill } from "./primitives";
 
@@ -158,7 +158,13 @@ export async function LibrarySpotlight({ library }: { library: ShowcaseProject }
           )}
         </div>
       </div>
-      <div className="flex min-w-0 flex-col justify-between gap-6 border-t border-line bg-muted p-6 md:gap-8 md:col-span-5 md:border-l md:border-t-0 md:p-10">
+      {/* Without npm stats there is nothing to push to the bottom: keep tech under the command, not stranded at the far edge. */}
+      <div
+        className={cn(
+          "flex min-w-0 flex-col gap-6 border-t border-line bg-muted p-6 md:gap-8 md:col-span-5 md:border-l md:border-t-0 md:p-10",
+          library.npm ? "justify-between" : "justify-start",
+        )}
+      >
         {installCommand(library) && <CopyCommand command={installCommand(library)!} />}
         <dl className="grid grid-cols-2 gap-6">
           {library.npm && (

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageAlternates } from "@/lib/seo";
+import { pageMeta } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BlogIndex, parsePage } from "@/components/blog/blog-index";
@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
   const tag = await taxonomyApp.tagBySlug(slug);
   if (!tag) return {};
-  return { title: `#${tag.slug}`, alternates: pageAlternates(locale, `/blog/tag/${slug}`) };
+  return { title: `#${tag.slug}`, ...pageMeta(locale, `/blog/tag/${slug}`) };
 }
 
 export default async function TagPage({ params, searchParams }: Props) {

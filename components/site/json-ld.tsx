@@ -7,20 +7,23 @@ function JsonLd({ data }: { data: object }) {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
 }
 
+const person = (site: SiteContent) => ({
+  "@type": "Person",
+  name: site.profile.name,
+  url: absoluteUrl("/"),
+  jobTitle: site.profile.headline || undefined,
+  description: site.profile.intro || undefined,
+  image: site.contact.avatarUrl ? absoluteUrl(site.contact.avatarUrl) : undefined,
+  sameAs: [GITHUB_URL, ...site.contact.socials.map((s) => s.url)].filter((v, i, a) => a.indexOf(v) === i),
+});
+
 export function PersonJsonLd({ site }: { site: SiteContent }) {
-  return (
-    <JsonLd
-      data={{
-        "@context": "https://schema.org",
-        "@type": "Person",
-        name: site.profile.name,
-        url: absoluteUrl("/"),
-        jobTitle: site.profile.headline || undefined,
-        image: site.contact.avatarUrl ? absoluteUrl(site.contact.avatarUrl) : undefined,
-        sameAs: [GITHUB_URL, ...site.contact.socials.map((s) => s.url)].filter((v, i, a) => a.indexOf(v) === i),
-      }}
-    />
-  );
+  return <JsonLd data={{ "@context": "https://schema.org", ...person(site) }} />;
+}
+
+/** About page: tells search engines the page is *about* this person (entity for name searches). */
+export function ProfilePageJsonLd({ site, url }: { site: SiteContent; url: string }) {
+  return <JsonLd data={{ "@context": "https://schema.org", "@type": "ProfilePage", url, mainEntity: person(site) }} />;
 }
 
 export function BreadcrumbJsonLd({ items }: { items: { name: string; url: string }[] }) {
