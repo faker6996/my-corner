@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { BlogIndex, parsePage } from "@/components/blog/blog-index";
+import { PageHeader } from "@/components/site/primitives";
+import type { Locale } from "@/lib/models";
+import { postApp } from "@/lib/modules/posts/applications/post_app";
+import { taxonomyApp } from "@/lib/modules/taxonomy/applications/taxonomy_app";
+
+const PAGE_SIZE = 10;
+
+type Props = { params: Promise<{ locale: Locale }>; searchParams: Promise<{ page?: string; q?: string }> };
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ locale }, { q }] = await Promise.all([params, searchParams]);
+  const t = await getTranslations({ locale, namespace: "blog" });
+  return {
+    title: t("title"),
+    description: t("lead"),
+    alternates: { canonical: `/${locale}/blog`, languages: { vi: "/vi/blog", en: "/en/blog" } },
+    robots: q ? { index: false } : undefined,
+  };
+}
+
+export default async function BlogPage({ params, searchParams }: Props) {
+  const [{ locale }, sp] = await Promise.all([params, searchParams]);
+  setRequestLocale(locale);
+  const query = sp.q?.trim().slice(0, 100) || undefined;
+  const [t, result, categories, tags] = await Promise.all([
+    getTranslations("blog"),
+    postApp.listPublished({ page: parsePage(sp.page), pageSize: PAGE_SIZE, q: query }),
+    taxonomyApp.categories(),
+    taxonomyApp.tags(),
+  ]);
+
+  return (
+    <>
+      <PageHeader label={t("label")} title={t("title")} lead={t("lead")} />
+      <div className="wrap pb-32">
+        <BlogIndex basePath="/blog" result={result} categories={categories} tags={tags} query={query} />
+      </div>
+    </>
+  );
+}

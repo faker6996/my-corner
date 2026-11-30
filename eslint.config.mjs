@@ -1,63 +1,41 @@
-// ESLint flat config dùng cho project Next.js + TypeScript
-// Không dùng eslint-config-next để tránh lỗi @rushstack/eslint-patch trên Jenkins.
-
+// ESLint flat config: TypeScript + React Hooks + Next.js core web vitals.
+import nextPlugin from "@next/eslint-plugin-next";
 import tseslint from "@typescript-eslint/eslint-plugin";
 import tsParser from "@typescript-eslint/parser";
 import reactHooks from "eslint-plugin-react-hooks";
 
 export default [
   {
-    ignores: ["node_modules/**", ".next/**", "dist/**", "coverage/**"],
+    ignores: ["node_modules/**", ".next/**", "data/**", "next-env.d.ts"],
   },
-  // TypeScript / TSX files
   {
     files: ["**/*.{ts,tsx}"],
     languageOptions: {
       parser: tsParser,
-      parserOptions: {
-        ecmaVersion: 2022,
-        sourceType: "module",
-        ecmaFeatures: { jsx: true },
-      },
-      globals: {
-        window: "readonly",
-        document: "readonly",
-        console: "readonly",
-        module: "writable",
-        require: "writable",
-      },
+      parserOptions: { ecmaVersion: "latest", sourceType: "module", ecmaFeatures: { jsx: true } },
     },
     plugins: {
       "@typescript-eslint": tseslint,
       "react-hooks": reactHooks,
+      "@next/next": nextPlugin,
     },
     rules: {
-      // Chỉ bật một số rule cơ bản để tránh phá build vì style
-      "no-unexpected-multiline": "error",
-      "no-unsafe-negation": "error",
-      // Định nghĩa nhưng tắt các rule react-hooks để tránh lỗi khi có eslint-disable trong code
-      "react-hooks/rules-of-hooks": "off",
-      "react-hooks/exhaustive-deps": "off",
+      ...tseslint.configs.recommended.rules,
+      ...nextPlugin.configs["core-web-vitals"].rules,
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "warn",
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", destructuredArrayIgnorePattern: "^_" }],
+      "@typescript-eslint/no-explicit-any": "error",
+      "no-console": ["warn", { allow: ["warn", "error"] }],
     },
   },
-  // Plain JS / JSX files
   {
-    files: ["**/*.{js,jsx}"],
-    languageOptions: {
-      ecmaVersion: 2022,
-      sourceType: "module",
-      ecmaFeatures: { jsx: true },
-      globals: {
-        window: "readonly",
-        document: "readonly",
-        console: "readonly",
-        module: "writable",
-        require: "writable",
-      },
-    },
-    rules: {
-      "no-unexpected-multiline": "error",
-      "no-unsafe-negation": "error",
-    },
+    files: ["lib/core/logger.ts"],
+    rules: { "no-console": "off" },
+  },
+  {
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: { process: "readonly", console: "readonly" } },
+    rules: { "no-console": "off" },
   },
 ];

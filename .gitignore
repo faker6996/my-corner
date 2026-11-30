@@ -69,3 +69,6 @@ Desktop.ini
 *.njsproj
 *.sln
 *.sw?
+
+# Runtime uploads (Docker volume in production)
+data/

@@ -1,0 +1,44 @@
+import type { Post } from "@/lib/models";
+import type { SiteContent } from "@/lib/models/settings";
+import { absoluteUrl, GITHUB_URL } from "@/lib/site";
+
+function JsonLd({ data }: { data: object }) {
+  // `<` is escaped so user content can never close the script tag.
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
+}
+
+export function PersonJsonLd({ site }: { site: SiteContent }) {
+  return (
+    <JsonLd
+      data={{
+        "@context": "https://schema.org",
+        "@type": "Person",
+        name: site.profile.name,
+        url: absoluteUrl("/"),
+        jobTitle: site.profile.headline || undefined,
+        image: site.contact.avatarUrl ? absoluteUrl(site.contact.avatarUrl) : undefined,
+        sameAs: [GITHUB_URL, ...site.contact.socials.map((s) => s.url)].filter((v, i, a) => a.indexOf(v) === i),
+      }}
+    />
+  );
+}
+
+export function ArticleJsonLd({ post, authorName, url }: { post: Post; authorName: string; url: string }) {
+  return (
+    <JsonLd
+      data={{
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        headline: post.title,
+        description: post.seoDescription ?? post.excerpt ?? undefined,
+        datePublished: post.publishedAt,
+        dateModified: post.updatedAt,
+        inLanguage: post.locale,
+        image: post.coverImageUrl ? absoluteUrl(post.coverImageUrl) : undefined,
+        author: { "@type": "Person", name: authorName, url: absoluteUrl("/") },
+        mainEntityOfPage: url,
+        keywords: post.tags.map((t) => t.name).join(", ") || undefined,
+      }}
+    />
+  );
+}

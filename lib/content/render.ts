@@ -1,0 +1,120 @@
+import "server-only";
+import hljs from "highlight.js/lib/common";
+import { parse, type HTMLElement } from "node-html-parser";
+import sanitizeHtml from "sanitize-html";
+import { slugify } from "./text";
+
+// Allow-list for HTML produced by UEditor (TipTap). Anything else is dropped.
+const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
+  allowedTags: [
+    "h1", "h2", "h3", "h4", "h5", "h6", "p", "br", "hr", "blockquote", "pre", "code",
+    "strong", "b", "em", "i", "u", "s", "del", "mark", "sub", "sup", "span", "a",
+    "ul", "ol", "li", "label", "input", "div",
+    "table", "colgroup", "col", "thead", "tbody", "tfoot", "tr", "th", "td",
+    "img", "figure", "figcaption",
+  ],
+  allowedAttributes: {
+    a: ["href", "title", "target", "rel"],
+    img: ["src", "alt", "title", "width", "height", "loading"],
+    code: ["class"],
+    pre: ["class"],
+    span: ["class", "style"],
+    p: ["style"],
+    h1: ["style"], h2: ["style"], h3: ["style"], h4: ["style"],
+    td: ["colspan", "rowspan", "style"],
+    th: ["colspan", "rowspan", "style"],
+    col: ["style", "width"],
+    ul: ["data-type"],
+    li: ["data-type", "data-checked"],
+    input: ["type", "checked", "disabled"],
+    mark: ["style", "data-color"],
+    div: ["class"],
+  },
+  allowedClasses: {
+    code: [/^language-[\w-]+$/],
+    pre: [/^language-[\w-]+$/],
+    span: [/^hljs-[\w-]+$/],
+    div: ["tableWrapper"],
+  },
+  allowedStyles: {
+    "*": {
+      color: [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/i, /^var\(--[\w-]+\)$/],
+      "background-color": [/^#[0-9a-f]{3,8}$/i, /^rgba?\([\d\s.,%]+\)$/i, /^var\(--[\w-]+\)$/],
+      "text-align": [/^(left|right|center|justify)$/],
+      width: [/^\d+(px|%)$/],
+      "min-width": [/^\d+px$/],
+    },
+  },
+  allowedSchemes: ["http", "https", "mailto"],
+  allowedSchemesByTag: { img: ["http", "https", "data"] },
+  allowProtocolRelative: false,
+  transformTags: {
+    a: (tagName, attribs) => {
+      const external = /^https?:\/\//i.test(attribs.href ?? "");
+      return {
+        tagName,
+        attribs: external ? { ...attribs, target: "_blank", rel: "noopener noreferrer nofollow" } : attribs,
+      };
+    },
+    img: (tagName, attribs) => ({ tagName, attribs: { ...attribs, loading: "lazy" } }),
+    input: (tagName, attribs) => ({ tagName, attribs: { ...attribs, disabled: "disabled" } }),
+  },
+};
+
+export function sanitizeArticleHtml(html: string): string {
+  return sanitizeHtml(html, SANITIZE_OPTIONS);
+}
+
+export interface TocItem {
+  id: string;
+  text: string;
+  level: 2 | 3;
+}
+
+export interface RenderedArticle {
+  html: string;
+  toc: TocItem[];
+}
+
+function highlight(pre: HTMLElement) {
+  const code = pre.querySelector("code");
+  if (!code) return;
+  const langClass = (code.getAttribute("class") ?? "").match(/language-([\w-]+)/)?.[1];
+  const source = code.textContent;
+  const result = langClass && hljs.getLanguage(langClass) ? hljs.highlight(source, { language: langClass }) : hljs.highlightAuto(source);
+  code.set_content(result.value);
+  code.setAttribute("class", `hljs language-${result.language ?? langClass ?? "plaintext"}`);
+  pre.setAttribute("data-lang", result.language ?? langClass ?? "");
+}
+
+/**
+ * Sanitise stored HTML, then enhance it for reading:
+ * stable heading ids + table of contents, syntax-highlighted code, scrollable tables.
+ */
+export function renderArticle(rawHtml: string): RenderedArticle {
+  // blockTextElements: {} so <pre><code> is parsed as elements, not raw text.
+  const root = parse(sanitizeArticleHtml(rawHtml), { blockTextElements: {} });
+  const toc: TocItem[] = [];
+  const used = new Map<string, number>();
+
+  for (const heading of root.querySelectorAll("h2, h3")) {
+    const text = heading.textContent.trim();
+    if (!text) continue;
+    const base = slugify(text) || "section";
+    const seen = used.get(base) ?? 0;
+    used.set(base, seen + 1);
+    const id = seen ? `${base}-${seen}` : base;
+    heading.setAttribute("id", id);
+    toc.push({ id, text, level: heading.tagName === "H2" ? 2 : 3 });
+  }
+
+  root.querySelectorAll("pre").forEach(highlight);
+
+  for (const table of root.querySelectorAll("table")) {
+    if (table.parentNode?.getAttribute?.("class") !== "tableWrapper") {
+      table.replaceWith(`<div class="table-scroll">${table.toString()}</div>`);
+    }
+  }
+
+  return { html: root.toString(), toc };
+}
