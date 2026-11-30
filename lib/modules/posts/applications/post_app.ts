@@ -7,7 +7,7 @@ import { sanitizeArticleHtml } from "@/lib/content/render";
 import { AppError, notFound } from "@/lib/http/errors";
 import type { Post, PostTranslation } from "@/lib/models";
 import { postRepo, type AdminListFilter, type PostWrite, type PublicListFilter } from "../repositories/post_repo";
-import type { PostInput } from "../schemas";
+import type { BilingualPostInput, PostInput } from "../schemas";
 
 async function uniqueSlug(input: string, title: string, exceptId?: number): Promise<string> {
   const base = slugify(input || title) || "post";
@@ -141,5 +141,98 @@ export const postApp = {
   async remove(id: number): Promise<void> {
     if (!(await postRepo.softDelete(id))) throw notFound("Post not found");
     invalidate(TAGS.posts, TAGS.taxonomy);
+  },
+
+  /**
+   * Create or update one or both language versions (vi + en) atomically.
+   * When both versions are present, they are linked automatically via a shared translation_key.
+   */
+  async saveBilingual(input: BilingualPostInput, authorId: number): Promise<{ vi: Post | null; en: Post | null }> {
+    const hasDraft = (d: BilingualPostInput["vi"]) => Boolean(d.id || d.title.trim() || d.content.replace(/<[^>]+>/g, "").trim());
+    const useVi = hasDraft(input.vi);
+    const useEn = hasDraft(input.en);
+
+    if (!useVi && !useEn) {
+      throw new AppError("VALIDATION", "Please enter a title in Vietnamese or English", [
+        { path: "vi.title", message: "Title is required" },
+      ]);
+    }
+    if (useVi && !input.vi.title.trim()) {
+      throw new AppError("VALIDATION", "Vietnamese version needs a title", [{ path: "vi.title", message: "Title is required" }]);
+    }
+    if (useEn && !input.en.title.trim()) {
+      throw new AppError("VALIDATION", "English version needs a title", [{ path: "en.title", message: "Title is required" }]);
+    }
+
+    const existingVi = input.vi.id ? await this.getForAdmin(input.vi.id) : undefined;
+    const existingEn = input.en.id ? await this.getForAdmin(input.en.id) : undefined;
+
+    const toSingle = (locale: "vi" | "en", draft: BilingualPostInput["vi"]): PostInput => ({
+      title: draft.title.trim(),
+      slug: draft.slug,
+      excerpt: draft.excerpt,
+      content: draft.content,
+      coverImageUrl: input.coverImageUrl,
+      locale,
+      categoryId: input.categoryId,
+      tagIds: input.tagIds,
+      status: input.status,
+      isFeatured: input.isFeatured,
+      allowComments: input.allowComments,
+      seoTitle: draft.seoTitle,
+      seoDescription: draft.seoDescription,
+      publishedAt: input.publishedAt,
+      translationOfId: input.translationOfId,
+    });
+
+    const viWrite = useVi ? await toWrite(toSingle("vi", input.vi), existingVi) : null;
+    const enWrite = useEn ? await toWrite(toSingle("en", input.en), existingEn) : null;
+    if (viWrite && enWrite && viWrite.slug === enWrite.slug) {
+      enWrite.slug = await uniqueSlug(`${enWrite.slug}-en`, input.en.title, existingEn?.id);
+    }
+
+    const ids = await transaction(async (db) => {
+      let sharedKey: string | null = null;
+      if (viWrite && enWrite) {
+        sharedKey = existingVi?.translationKey ?? existingEn?.translationKey ?? randomUUID();
+      } else if (viWrite) {
+        sharedKey = await resolveTranslationKey(toSingle("vi", input.vi), db, existingVi?.id);
+      } else if (enWrite) {
+        sharedKey = await resolveTranslationKey(toSingle("en", input.en), db, existingEn?.id);
+      }
+
+      let viId: number | null = null;
+      if (viWrite) {
+        viWrite.translationKey = sharedKey;
+        if (existingVi) {
+          await postRepo.update(existingVi.id, viWrite, db);
+          viId = existingVi.id;
+        } else {
+          viId = await postRepo.insert(viWrite, authorId, db);
+        }
+        await postRepo.replaceTags(viId, input.tagIds, db);
+      }
+
+      let enId: number | null = null;
+      if (enWrite) {
+        enWrite.translationKey = sharedKey;
+        if (existingEn) {
+          await postRepo.update(existingEn.id, enWrite, db);
+          enId = existingEn.id;
+        } else {
+          enId = await postRepo.insert(enWrite, authorId, db);
+        }
+        await postRepo.replaceTags(enId, input.tagIds, db);
+      }
+
+      return { viId, enId };
+    });
+
+    invalidate(TAGS.posts, TAGS.taxonomy);
+    const [vi, en] = await Promise.all([
+      ids.viId ? this.getForAdmin(ids.viId) : Promise.resolve(null),
+      ids.enId ? this.getForAdmin(ids.enId) : Promise.resolve(null),
+    ]);
+    return { vi, en };
   },
 };

@@ -2,9 +2,9 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
+import { AlertTriangle, XCircle } from "lucide-react";
+import { Alert, Badge, Card } from "@underverse-ui/underverse";
 import { lintPost, lintSummary, type LintIssue, type PostDraft } from "@/lib/editorial/post-lint";
-import { cn } from "@/lib/utils";
 
 /** Live editorial check (docs/WRITING_GUIDE.md) shown beside the editor. */
 export function LintPanel({ draft }: { draft: PostDraft }) {
@@ -14,17 +14,21 @@ export function LintPanel({ draft }: { draft: PostDraft }) {
   const message = (issue: LintIssue) => t(issue.rule, issue.params ?? {});
 
   return (
-    <section className="space-y-3 rounded-lg border border-line bg-card p-5" aria-live="polite">
+    <Card
+      aria-live="polite"
+      className="border-line bg-card"
+      contentClassName="space-y-3 p-5"
+    >
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium">{t("title")}</p>
-        <span className={cn("font-mono text-xs", errors ? "text-destructive" : warnings ? "text-warning" : "text-success")}>
+        <p className="text-sm font-medium">
+          {t("title")} ({draft.locale.toUpperCase()})
+        </p>
+        <Badge size="sm" variant={errors ? "destructive" : warnings ? "warning" : "success"}>
           {t("summary", { errors, warnings })}
-        </span>
+        </Badge>
       </div>
       {issues.length === 0 ? (
-        <p className="flex items-center gap-2 text-sm text-success">
-          <CheckCircle2 className="size-4" aria-hidden /> {t("ready")}
-        </p>
+        <Alert variant="success" description={t("ready")} />
       ) : (
         <ul className="space-y-2">
           {issues.map((issue, i) => (
@@ -39,6 +43,6 @@ export function LintPanel({ draft }: { draft: PostDraft }) {
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

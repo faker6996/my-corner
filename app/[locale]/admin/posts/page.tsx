@@ -1,5 +1,5 @@
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Badge } from "@underverse-ui/underverse";
+import { Badge, Card, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@underverse-ui/underverse";
 import { AdminHeader } from "@/components/admin/admin-shell";
 import { DeletePostButton } from "@/components/admin/posts/delete-post-button";
 import { Link } from "@/i18n/navigation";
@@ -57,37 +57,28 @@ export default async function AdminPostsPage({ searchParams }: { searchParams: P
         </nav>
         <form className="flex gap-2" role="search">
           {filter.status && <input type="hidden" name="status" value={filter.status} />}
-          <label htmlFor="post-search" className="sr-only">
-            {t("search")}
-          </label>
-          <input
-            id="post-search"
-            name="q"
-            defaultValue={filter.q}
-            placeholder={t("search")}
-            className="h-10 w-64 rounded-md border border-line-strong bg-card px-3 text-sm outline-none focus:border-foreground"
-          />
+          <Input id="post-search" name="q" defaultValue={filter.q} placeholder={t("search")} aria-label={t("search")} className="w-64" />
         </form>
       </div>
 
       {result.items.length === 0 ? (
         <p className="rounded-lg border border-dashed border-line-strong p-10 text-center text-muted-foreground">{t("empty")}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-line bg-card">
-          <table className="w-full min-w-[720px] text-sm">
-            <thead className="border-b border-line text-left">
-              <tr className="eyebrow">
-                <th className="px-4 py-3 font-normal">{t("colTitle")}</th>
-                <th className="px-4 py-3 font-normal">{t("colStatus")}</th>
-                <th className="px-4 py-3 font-normal">{t("colDate")}</th>
-                <th className="px-4 py-3 text-right font-normal">{t("colStats")}</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody>
+        <Card noPadding className="overflow-x-auto border-line bg-card">
+          <Table className="min-w-[720px] text-sm">
+            <TableHeader>
+              <TableRow className="eyebrow border-b border-line">
+                <TableHead className="px-4 py-3 font-normal">{t("colTitle")}</TableHead>
+                <TableHead className="px-4 py-3 font-normal">{t("colStatus")}</TableHead>
+                <TableHead className="px-4 py-3 font-normal">{t("colDate")}</TableHead>
+                <TableHead className="px-4 py-3 text-right font-normal">{t("colStats")}</TableHead>
+                <TableHead className="px-4 py-3" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {result.items.map((post) => (
-                <tr key={post.id} className="border-b border-line last:border-0 hover:bg-muted/50">
-                  <td className="px-4 py-3">
+                <TableRow key={post.id} className="border-b border-line last:border-0 hover:bg-muted/50">
+                  <TableCell className="px-4 py-3">
                     <Link href={`/admin/posts/${post.id}`} className="font-medium hover:underline">
                       {post.title}
                     </Link>
@@ -95,19 +86,19 @@ export default async function AdminPostsPage({ searchParams }: { searchParams: P
                       /{post.slug} · {post.locale.toUpperCase()}
                       {post.category && ` · ${post.category.name}`}
                     </p>
-                  </td>
-                  <td className="px-4 py-3">
+                  </TableCell>
+                  <TableCell className="px-4 py-3">
                     <Badge variant={STATUS_VARIANT[post.status]} size="sm">
                       {ts(post.status)}
                     </Badge>
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                     {format.dateTime(new Date(post.publishedAt ?? post.updatedAt), { dateStyle: "medium" })}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs text-muted-foreground">
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs text-muted-foreground">
                     {post.viewCount} · {post.likeCount} · {post.commentCount}
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-right">
                     <div className="flex justify-end gap-1">
                       {post.status !== "draft" && (
                         <Link href={`/blog/${post.slug}`} target="_blank" className="inline-flex min-h-9 items-center rounded-md px-2 text-sm text-muted-foreground hover:bg-muted">
@@ -116,12 +107,12 @@ export default async function AdminPostsPage({ searchParams }: { searchParams: P
                       )}
                       <DeletePostButton id={post.id} title={post.title} />
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </Card>
       )}
 
       {result.totalPages > 1 && (

@@ -2,12 +2,11 @@
 
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { Button, Input, Textarea, useToast } from "@underverse-ui/underverse";
+import { ArrowDown, ArrowUp, Globe, Plus, Trash2 } from "lucide-react";
+import { Button, Card, FileUpload, Input, SegmentedControl, SkeletonCard, Textarea, useToast } from "@underverse-ui/underverse";
 import { api, ApiRequestError } from "@/lib/client/api";
 import { uploadFile } from "@/lib/client/upload";
 import type { ContactInfo, Experience, Profile, SettingKey, Skills } from "@/lib/models/settings";
-import { cn } from "@/lib/utils";
 
 type Locale = "vi" | "en";
 
@@ -41,25 +40,28 @@ function useSetting<T>(key: SettingKey, locale: Locale) {
   return { value, setValue, save, saving };
 }
 
-function Card({ title, hint, children, onSubmit, saving }: { title: string; hint?: string; children: ReactNode; onSubmit: (e: FormEvent) => void; saving: boolean }) {
+function SectionCard({ title, hint, children, onSubmit, saving }: { title: string; hint?: string; children: ReactNode; onSubmit: (e: FormEvent) => void; saving: boolean }) {
   const t = useTranslations("admin.common");
   return (
-    <form onSubmit={onSubmit} className="rounded-lg border border-line bg-card">
-      <div className="border-b border-line px-5 py-4">
-        <h2 className="text-lg font-medium">{title}</h2>
-        {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
-      </div>
-      <div className="space-y-4 p-5">{children}</div>
-      <div className="flex justify-end border-t border-line px-5 py-3">
-        <Button type="submit" variant="primary" loading={saving}>
-          {t("save")}
-        </Button>
-      </div>
+    <form onSubmit={onSubmit}>
+      <Card
+        title={title}
+        description={hint}
+        className="border-line bg-card"
+        contentClassName="space-y-4"
+        footer={
+          <div className="flex justify-end">
+            <Button type="submit" variant="primary" loading={saving}>
+              {t("save")}
+            </Button>
+          </div>
+        }
+      >
+        {children}
+      </Card>
     </form>
   );
 }
-
-const iconButton = "inline-flex size-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30";
 
 function move<T>(list: T[], from: number, to: number): T[] {
   if (to < 0 || to >= list.length) return list;
@@ -72,10 +74,10 @@ function move<T>(list: T[], from: number, to: number): T[] {
 function ProfileCard({ locale }: { locale: Locale }) {
   const t = useTranslations("admin.content");
   const { value, setValue, save, saving } = useSetting<Profile>("profile", locale);
-  if (!value) return <div className="h-96 animate-pulse rounded-lg border border-line bg-muted" />;
+  if (!value) return <SkeletonCard textLines={5} />;
   const set = (key: keyof Profile, v: string) => setValue({ ...value, [key]: v });
   return (
-    <Card title={t("profile")} hint={t("profileHint")} onSubmit={save} saving={saving}>
+    <SectionCard title={t("profile")} hint={t("profileHint")} onSubmit={save} saving={saving}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label={t("name")} value={value.name} onChange={(e) => set("name", e.target.value)} maxLength={100} />
         <Input label={t("location")} value={value.location} onChange={(e) => set("location", e.target.value)} maxLength={100} />
@@ -84,18 +86,18 @@ function ProfileCard({ locale }: { locale: Locale }) {
       <Textarea label={t("intro")} value={value.intro} onChange={(e) => set("intro", e.target.value)} maxLength={600} rows={3} counter description={t("introHint")} />
       <Textarea label={t("bio")} value={value.bio} onChange={(e) => set("bio", e.target.value)} maxLength={6000} rows={10} description={t("bioHint")} />
       <Input label={t("availability")} value={value.availability} onChange={(e) => set("availability", e.target.value)} maxLength={160} description={t("availabilityHint")} />
-    </Card>
+    </SectionCard>
   );
 }
 
 function SkillsCard({ locale }: { locale: Locale }) {
   const t = useTranslations("admin.content");
   const { value, setValue, save, saving } = useSetting<Skills>("skills", locale);
-  if (!value) return <div className="h-64 animate-pulse rounded-lg border border-line bg-muted" />;
+  if (!value) return <SkeletonCard textLines={3} />;
   const groups = value.groups;
   const update = (next: Skills["groups"]) => setValue({ groups: next });
   return (
-    <Card title={t("skills")} hint={t("skillsHint")} onSubmit={save} saving={saving}>
+    <SectionCard title={t("skills")} hint={t("skillsHint")} onSubmit={save} saving={saving}>
       {groups.map((group, i) => (
         <div key={i} className="grid gap-3 rounded-md border border-line p-3 sm:grid-cols-[200px_1fr_auto]">
           <Input aria-label={t("groupTitle")} placeholder={t("groupTitle")} value={group.title} onChange={(e) => update(groups.map((g, j) => (j === i ? { ...g, title: e.target.value } : g)))} />
@@ -105,32 +107,28 @@ function SkillsCard({ locale }: { locale: Locale }) {
             value={group.items.join(", ")}
             onChange={(e) => update(groups.map((g, j) => (j === i ? { ...g, items: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) } : g)))}
           />
-          <div className="flex">
-            <button type="button" className={iconButton} onClick={() => update(move(groups, i, i - 1))} disabled={i === 0} aria-label={t("moveUp")}>
-              <ArrowUp className="size-4" />
-            </button>
-            <button type="button" className={iconButton} onClick={() => update(groups.filter((_, j) => j !== i))} aria-label={t("remove")}>
-              <Trash2 className="size-4" />
-            </button>
+          <div className="flex items-center gap-1">
+            <Button type="button" variant="ghost" size="icon" icon={ArrowUp} onClick={() => update(move(groups, i, i - 1))} disabled={i === 0} aria-label={t("moveUp")} />
+            <Button type="button" variant="ghost" size="icon" icon={Trash2} onClick={() => update(groups.filter((_, j) => j !== i))} aria-label={t("remove")} />
           </div>
         </div>
       ))}
       <Button type="button" variant="ghost" icon={Plus} onClick={() => update([...groups, { title: "", items: [] }])}>
         {t("addGroup")}
       </Button>
-    </Card>
+    </SectionCard>
   );
 }
 
 function ExperienceCard({ locale }: { locale: Locale }) {
   const t = useTranslations("admin.content");
   const { value, setValue, save, saving } = useSetting<Experience>("experience", locale);
-  if (!value) return <div className="h-64 animate-pulse rounded-lg border border-line bg-muted" />;
+  if (!value) return <SkeletonCard textLines={4} />;
   const items = value.items;
   const update = (next: Experience["items"]) => setValue({ items: next });
   const patch = (i: number, key: keyof Experience["items"][number], v: string) => update(items.map((item, j) => (j === i ? { ...item, [key]: v } : item)));
   return (
-    <Card title={t("experience")} hint={t("experienceHint")} onSubmit={save} saving={saving}>
+    <SectionCard title={t("experience")} hint={t("experienceHint")} onSubmit={save} saving={saving}>
       {items.map((item, i) => (
         <div key={i} className="space-y-3 rounded-md border border-line p-4">
           <div className="grid gap-3 sm:grid-cols-3">
@@ -140,23 +138,17 @@ function ExperienceCard({ locale }: { locale: Locale }) {
           </div>
           <Input label={t("companyUrl")} value={item.url} onChange={(e) => patch(i, "url", e.target.value)} placeholder="https://" />
           <Textarea label={t("roleDescription")} value={item.description} onChange={(e) => patch(i, "description", e.target.value)} rows={3} maxLength={800} />
-          <div className="flex justify-end">
-            <button type="button" className={iconButton} onClick={() => update(move(items, i, i - 1))} disabled={i === 0} aria-label={t("moveUp")}>
-              <ArrowUp className="size-4" />
-            </button>
-            <button type="button" className={iconButton} onClick={() => update(move(items, i, i + 1))} disabled={i === items.length - 1} aria-label={t("moveDown")}>
-              <ArrowDown className="size-4" />
-            </button>
-            <button type="button" className={iconButton} onClick={() => update(items.filter((_, j) => j !== i))} aria-label={t("remove")}>
-              <Trash2 className="size-4" />
-            </button>
+          <div className="flex justify-end gap-1">
+            <Button type="button" variant="ghost" size="icon" icon={ArrowUp} onClick={() => update(move(items, i, i - 1))} disabled={i === 0} aria-label={t("moveUp")} />
+            <Button type="button" variant="ghost" size="icon" icon={ArrowDown} onClick={() => update(move(items, i, i + 1))} disabled={i === items.length - 1} aria-label={t("moveDown")} />
+            <Button type="button" variant="ghost" size="icon" icon={Trash2} onClick={() => update(items.filter((_, j) => j !== i))} aria-label={t("remove")} />
           </div>
         </div>
       ))}
       <Button type="button" variant="ghost" icon={Plus} onClick={() => update([...items, { period: "", role: "", company: "", url: "", description: "" }])}>
         {t("addExperience")}
       </Button>
-    </Card>
+    </SectionCard>
   );
 }
 
@@ -164,75 +156,83 @@ function ContactCard() {
   const t = useTranslations("admin.content");
   const { addToast } = useToast();
   const { value, setValue, save, saving } = useSetting<ContactInfo>("contact", "vi");
-  if (!value) return <div className="h-64 animate-pulse rounded-lg border border-line bg-muted" />;
+  if (!value) return <SkeletonCard textLines={4} />;
 
-  const upload = async (key: "avatarUrl" | "cvUrl", file?: File) => {
-    if (!file) return;
+  const handleUpload = (key: "avatarUrl" | "cvUrl") => async (file: File) => {
     try {
-      setValue({ ...value, [key]: await uploadFile(file) });
+      const url = await uploadFile(file);
+      setValue({ ...value, [key]: url });
+      return { id: url, file, name: file.name, size: file.size, type: file.type, url, status: "success" as const };
     } catch (error) {
       addToast({ type: "error", message: error instanceof ApiRequestError ? error.message : t("uploadFailed") });
+      throw error;
     }
   };
 
   return (
-    <Card title={t("contact")} hint={t("contactHint")} onSubmit={save} saving={saving}>
+    <SectionCard title={t("contact")} hint={t("contactHint")} onSubmit={save} saving={saving}>
       <Input label={t("email")} type="email" value={value.email} onChange={(e) => setValue({ ...value, email: e.target.value })} />
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <Input label={t("avatar")} value={value.avatarUrl} onChange={(e) => setValue({ ...value, avatarUrl: e.target.value })} />
-          <label className="link-draw inline-flex min-h-9 cursor-pointer items-center text-sm text-muted-foreground">
-            {t("uploadImage")}
-            <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload("avatarUrl", e.target.files?.[0])} />
-          </label>
+          <Input label={t("avatar")} value={value.avatarUrl} onChange={(e) => setValue({ ...value, avatarUrl: e.target.value })} clearable onClear={() => setValue({ ...value, avatarUrl: "" })} />
+          <FileUpload
+            variant="compact"
+            size="sm"
+            accept="image/*"
+            maxSize={8}
+            maxFiles={1}
+            showFileList={false}
+            browseText={t("uploadImage")}
+            uploadHandler={handleUpload("avatarUrl")}
+          />
         </div>
         <div className="space-y-2">
-          <Input label={t("cv")} value={value.cvUrl} onChange={(e) => setValue({ ...value, cvUrl: e.target.value })} />
-          <label className="link-draw inline-flex min-h-9 cursor-pointer items-center text-sm text-muted-foreground">
-            {t("uploadPdf")}
-            <input type="file" accept="application/pdf" className="sr-only" onChange={(e) => upload("cvUrl", e.target.files?.[0])} />
-          </label>
+          <Input label={t("cv")} value={value.cvUrl} onChange={(e) => setValue({ ...value, cvUrl: e.target.value })} clearable onClear={() => setValue({ ...value, cvUrl: "" })} />
+          <FileUpload
+            variant="compact"
+            size="sm"
+            accept="application/pdf"
+            maxSize={8}
+            maxFiles={1}
+            showFileList={false}
+            browseText={t("uploadPdf")}
+            uploadHandler={handleUpload("cvUrl")}
+          />
         </div>
       </div>
       <fieldset className="space-y-2">
         <legend className="text-sm font-medium">{t("socials")}</legend>
         {value.socials.map((social, i) => (
-          <div key={i} className="grid grid-cols-[140px_1fr_auto] gap-2">
+          <div key={i} className="grid grid-cols-[140px_1fr_auto] items-center gap-2">
             <Input aria-label={t("socialLabel")} placeholder="LinkedIn" value={social.label} onChange={(e) => setValue({ ...value, socials: value.socials.map((s, j) => (j === i ? { ...s, label: e.target.value } : s)) })} />
             <Input aria-label="URL" placeholder="https://" value={social.url} onChange={(e) => setValue({ ...value, socials: value.socials.map((s, j) => (j === i ? { ...s, url: e.target.value } : s)) })} />
-            <button type="button" className={iconButton} onClick={() => setValue({ ...value, socials: value.socials.filter((_, j) => j !== i) })} aria-label={t("remove")}>
-              <Trash2 className="size-4" />
-            </button>
+            <Button type="button" variant="ghost" size="icon" icon={Trash2} onClick={() => setValue({ ...value, socials: value.socials.filter((_, j) => j !== i) })} aria-label={t("remove")} />
           </div>
         ))}
         <Button type="button" variant="ghost" icon={Plus} onClick={() => setValue({ ...value, socials: [...value.socials, { label: "", url: "" }] })}>
           {t("addSocial")}
         </Button>
       </fieldset>
-    </Card>
+    </SectionCard>
   );
 }
 
 export function ContentEditor() {
-  const t = useTranslations("admin.content");
   const [locale, setLocale] = useState<Locale>("vi");
   return (
     <div className="space-y-8">
       <ContactCard />
       <div>
-        <div role="tablist" aria-label={t("language")} className="mb-6 inline-flex rounded-md border border-line p-1">
-          {(["vi", "en"] as const).map((code) => (
-            <button
-              key={code}
-              type="button"
-              role="tab"
-              aria-selected={locale === code}
-              onClick={() => setLocale(code)}
-              className={cn("min-h-9 rounded px-4 text-sm", locale === code ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}
-            >
-              {code === "vi" ? "Tiếng Việt" : "English"}
-            </button>
-          ))}
+        <div className="mb-6">
+          <SegmentedControl
+            size="sm"
+            value={locale}
+            onValueChange={(v) => setLocale(v as Locale)}
+            items={[
+              { value: "vi", label: "Tiếng Việt", icon: Globe },
+              { value: "en", label: "English", icon: Globe },
+            ]}
+          />
         </div>
         <div className="space-y-8">
           <ProfileCard key={`p-${locale}`} locale={locale} />

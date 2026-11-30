@@ -3,8 +3,21 @@
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Eye, EyeOff, Pencil, Star } from "lucide-react";
-import { Badge, Button, Input, Modal, Switch, Textarea } from "@underverse-ui/underverse";
-import { api } from "@/lib/client/api";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Combobox,
+  FileUpload,
+  Input,
+  Modal,
+  NumberInput,
+  Switch,
+  Textarea,
+  useToast,
+} from "@underverse-ui/underverse";
+import { api, ApiRequestError } from "@/lib/client/api";
 import { uploadFile } from "@/lib/client/upload";
 import type { DocLink, GithubRepo, Project, ProjectKind } from "@/lib/models";
 import { cn } from "@/lib/utils";
@@ -29,11 +42,10 @@ const emptyProject: ProjectDraft = {
   sortOrder: 0,
 };
 
-const selectClass = "h-10 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus:border-foreground";
-
 function ProjectForm({ draft, onChange, onSubmit, onCancel }: { draft: ProjectDraft; onChange: (d: ProjectDraft) => void; onSubmit: () => void; onCancel: () => void }) {
   const t = useTranslations("admin.projects");
   const tc = useTranslations("admin.common");
+  const { addToast } = useToast();
   const set = <K extends keyof ProjectDraft>(key: K, value: ProjectDraft[K]) => onChange({ ...draft, [key]: value });
   const text = (v: string) => v || null;
 
@@ -42,20 +54,25 @@ function ProjectForm({ draft, onChange, onSubmit, onCancel }: { draft: ProjectDr
     onSubmit();
   };
 
+  const kindOptions = [
+    { value: "project", label: t("kindProject") },
+    { value: "library", label: t("kindLibrary") },
+    { value: "tool", label: t("kindTool") },
+  ];
+
   return (
     <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2">
       <Input label={t("titleField")} value={draft.title} onChange={(e) => set("title", e.target.value)} required className="sm:col-span-2" />
       <Input label={t("repo")} value={draft.repoFullName ?? ""} onChange={(e) => set("repoFullName", text(e.target.value))} placeholder="faker6996/ziply" description={t("repoHint")} />
-      <label className="block space-y-1.5 text-sm">
-        <span className="font-medium">{t("kind")}</span>
-        <select className={selectClass} value={draft.kind} onChange={(e) => set("kind", e.target.value as ProjectKind)}>
-          <option value="project">{t("kindProject")}</option>
-          <option value="library">{t("kindLibrary")}</option>
-          <option value="tool">{t("kindTool")}</option>
-        </select>
-      </label>
-      <Textarea label={t("descriptionVi")} value={draft.descriptionVi ?? ""} onChange={(e) => set("descriptionVi", text(e.target.value))} rows={3} maxLength={600} />
-      <Textarea label={t("descriptionEn")} value={draft.descriptionEn ?? ""} onChange={(e) => set("descriptionEn", text(e.target.value))} rows={3} maxLength={600} />
+      <Combobox
+        label={t("kind")}
+        options={kindOptions}
+        value={draft.kind}
+        onChange={(v) => set("kind", (v || "project") as ProjectKind)}
+        enableSearch={false}
+      />
+      <Textarea label={t("descriptionVi")} value={draft.descriptionVi ?? ""} onChange={(e) => set("descriptionVi", text(e.target.value))} rows={3} maxLength={600} counter />
+      <Textarea label={t("descriptionEn")} value={draft.descriptionEn ?? ""} onChange={(e) => set("descriptionEn", text(e.target.value))} rows={3} maxLength={600} counter />
       <Input label={t("repoUrl")} value={draft.repoUrl ?? ""} onChange={(e) => set("repoUrl", text(e.target.value))} placeholder="https://" />
       <Input label={t("demoUrl")} value={draft.demoUrl ?? ""} onChange={(e) => set("demoUrl", text(e.target.value))} placeholder="https://" />
       <Input label={t("docsUrl")} value={draft.docsUrl ?? ""} onChange={(e) => set("docsUrl", text(e.target.value))} placeholder="https://" />
@@ -74,13 +91,28 @@ function ProjectForm({ draft, onChange, onSubmit, onCancel }: { draft: ProjectDr
         }
         description={t("techHint")}
       />
-      <Input label={t("order")} type="number" min={0} value={String(draft.sortOrder)} onChange={(e) => set("sortOrder", Number(e.target.value))} />
+      <NumberInput label={t("order")} min={0} value={draft.sortOrder} onChange={(e) => set("sortOrder", Number(e.target.value) || 0)} showSteppers />
       <div className="space-y-2 sm:col-span-2">
-        <Input label={t("cover")} value={draft.coverUrl ?? ""} onChange={(e) => set("coverUrl", text(e.target.value))} placeholder="https://" />
-        <label className="link-draw inline-flex min-h-9 cursor-pointer items-center text-sm text-muted-foreground">
-          {t("uploadCover")}
-          <input type="file" accept="image/*" className="sr-only" onChange={async (e) => e.target.files?.[0] && set("coverUrl", await uploadFile(e.target.files[0]))} />
-        </label>
+        <Input label={t("cover")} value={draft.coverUrl ?? ""} onChange={(e) => set("coverUrl", text(e.target.value))} placeholder="https://" clearable onClear={() => set("coverUrl", null)} />
+        <FileUpload
+          variant="compact"
+          size="sm"
+          accept="image/*"
+          maxSize={8}
+          maxFiles={1}
+          showFileList={false}
+          browseText={t("uploadCover")}
+          uploadHandler={async (file) => {
+            try {
+              const url = await uploadFile(file);
+              set("coverUrl", url);
+              return { id: url, file, name: file.name, size: file.size, type: file.type, url, status: "success" };
+            } catch (error) {
+              addToast({ type: "error", message: error instanceof ApiRequestError ? error.message : tc("failed") });
+              throw error;
+            }
+          }}
+        />
       </div>
       <Switch checked={draft.isFeatured} onCheckedChange={(v) => set("isFeatured", v)} label={t("featured")} />
       <div className="flex justify-end gap-2 sm:col-span-2">
@@ -133,69 +165,71 @@ export function ProjectsManager() {
             {tc("add")}
           </Button>
         </div>
-        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
-          {projects.data?.map((p) => (
-            <li key={p.id} className="flex items-center gap-4 px-5 py-3">
-              <span className="w-6 font-mono text-xs text-muted-foreground">{p.sortOrder}</span>
-              <div className="min-w-0 flex-1">
-                <p className="flex items-center gap-2 font-medium">
-                  {p.title}
-                  <Badge size="sm" variant="outline">
-                    {kindLabel[p.kind]}
-                  </Badge>
-                  {!p.isFeatured && p.kind !== "library" && (
-                    <Badge size="sm" variant="ghost">
-                      {t("notFeatured")}
+        <Card noPadding className="overflow-hidden border-line bg-card">
+          <ul className="divide-y divide-line">
+            {projects.data?.map((p) => (
+              <li key={p.id} className="flex items-center gap-4 px-5 py-3">
+                <span className="w-6 font-mono text-xs text-muted-foreground">{p.sortOrder}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="flex items-center gap-2 font-medium">
+                    {p.title}
+                    <Badge size="sm" variant="outline">
+                      {kindLabel[p.kind]}
                     </Badge>
-                  )}
-                </p>
-                <p className="truncate font-mono text-xs text-muted-foreground">{p.repoFullName ?? p.npmPackage ?? p.docsUrl ?? "—"}</p>
-              </div>
-              <button type="button" onClick={() => setDraft(p)} aria-label={tc("edit")} className="inline-flex size-9 items-center justify-center rounded-md hover:bg-muted">
-                <Pencil className="size-4" />
-              </button>
-              <ConfirmButton label={tc("delete")} title={t("deleteTitle")} description={p.title} onConfirm={() => projects.mutate(() => api.delete(`/api/admin/projects/${p.id}`), tc("deleted")).then(() => undefined)} />
-            </li>
-          ))}
-        </ul>
+                    {!p.isFeatured && p.kind !== "library" && (
+                      <Badge size="sm" variant="ghost">
+                        {t("notFeatured")}
+                      </Badge>
+                    )}
+                  </p>
+                  <p className="truncate font-mono text-xs text-muted-foreground">{p.repoFullName ?? p.npmPackage ?? p.docsUrl ?? "—"}</p>
+                </div>
+                <Button type="button" variant="ghost" size="icon" icon={Pencil} onClick={() => setDraft(p)} aria-label={tc("edit")} />
+                <ConfirmButton label={tc("delete")} title={t("deleteTitle")} description={p.title} onConfirm={() => projects.mutate(() => api.delete(`/api/admin/projects/${p.id}`), tc("deleted")).then(() => undefined)} />
+              </li>
+            ))}
+          </ul>
+        </Card>
       </section>
 
       <section>
         <h2 className="text-lg font-medium">{t("github")}</h2>
         <p className="mb-4 mt-1 text-sm text-muted-foreground">{t("githubHint")}</p>
-        {repos.error && <p className="text-sm text-destructive">{t("githubError")}</p>}
-        <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
-          {repos.data?.map((repo) => (
-            <li key={repo.fullName} className={cn("flex items-center gap-4 px-5 py-3", repo.hidden && "opacity-50")}>
-              <div className="min-w-0 flex-1">
-                <a href={repo.url} target="_blank" rel="noopener noreferrer" className="font-mono text-sm hover:underline">
-                  {repo.name}
-                </a>
-                <p className="truncate text-xs text-muted-foreground">
-                  {[repo.language, repo.isFork && "fork", repo.description].filter(Boolean).join(" · ") || "—"}
-                </p>
-              </div>
-              {linked.has(repo.fullName.toLowerCase()) ? (
-                <Badge size="sm" variant="success">
-                  {t("featuredBadge")}
-                </Badge>
-              ) : (
-                <Button size="sm" variant="ghost" icon={Star} onClick={() => featureRepo(repo)}>
-                  {t("feature")}
-                </Button>
-              )}
-              <button
-                type="button"
-                onClick={() => repos.mutate(() => api.patch("/api/admin/github", { fullName: repo.fullName, hidden: !repo.hidden }))}
-                aria-label={repo.hidden ? t("show") : t("hide")}
-                aria-pressed={repo.hidden}
-                className="inline-flex size-9 items-center justify-center rounded-md hover:bg-muted"
-              >
-                {repo.hidden ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </button>
-            </li>
-          ))}
-        </ul>
+        {repos.error && <Alert variant="error" description={t("githubError")} className="mb-4" />}
+        <Card noPadding className="overflow-hidden border-line bg-card">
+          <ul className="divide-y divide-line">
+            {repos.data?.map((repo) => (
+              <li key={repo.fullName} className={cn("flex items-center gap-4 px-5 py-3", repo.hidden && "opacity-50")}>
+                <div className="min-w-0 flex-1">
+                  <a href={repo.url} target="_blank" rel="noopener noreferrer" className="font-mono text-sm hover:underline">
+                    {repo.name}
+                  </a>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {[repo.language, repo.isFork && "fork", repo.description].filter(Boolean).join(" · ") || "—"}
+                  </p>
+                </div>
+                {linked.has(repo.fullName.toLowerCase()) ? (
+                  <Badge size="sm" variant="success">
+                    {t("featuredBadge")}
+                  </Badge>
+                ) : (
+                  <Button size="sm" variant="ghost" icon={Star} onClick={() => featureRepo(repo)}>
+                    {t("feature")}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  icon={repo.hidden ? EyeOff : Eye}
+                  onClick={() => repos.mutate(() => api.patch("/api/admin/github", { fullName: repo.fullName, hidden: !repo.hidden }))}
+                  aria-label={repo.hidden ? t("show") : t("hide")}
+                  aria-pressed={repo.hidden}
+                />
+              </li>
+            ))}
+          </ul>
+        </Card>
       </section>
 
       <Modal isOpen={draft !== null} onClose={() => setDraft(null)} title={draft?.id ? t("editTitle") : t("newTitle")} size="lg">
@@ -230,20 +264,20 @@ export function DocLinksManager() {
           {tc("add")}
         </Button>
       </div>
-      <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-card">
-        {data?.map((d) => (
-          <li key={d.id} className={cn("flex items-center gap-4 px-5 py-3", !d.isActive && "opacity-50")}>
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{d.title}</p>
-              <p className="truncate font-mono text-xs text-muted-foreground">{d.url}</p>
-            </div>
-            <button type="button" onClick={() => setDraft(d)} aria-label={tc("edit")} className="inline-flex size-9 items-center justify-center rounded-md hover:bg-muted">
-              <Pencil className="size-4" />
-            </button>
-            <ConfirmButton label={tc("delete")} title={t("deleteTitle")} description={d.title} onConfirm={() => mutate(() => api.delete(`/api/admin/doc-links/${d.id}`), tc("deleted")).then(() => undefined)} />
-          </li>
-        ))}
-      </ul>
+      <Card noPadding className="overflow-hidden border-line bg-card">
+        <ul className="divide-y divide-line">
+          {data?.map((d) => (
+            <li key={d.id} className={cn("flex items-center gap-4 px-5 py-3", !d.isActive && "opacity-50")}>
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{d.title}</p>
+                <p className="truncate font-mono text-xs text-muted-foreground">{d.url}</p>
+              </div>
+              <Button type="button" variant="ghost" size="icon" icon={Pencil} onClick={() => setDraft(d)} aria-label={tc("edit")} />
+              <ConfirmButton label={tc("delete")} title={t("deleteTitle")} description={d.title} onConfirm={() => mutate(() => api.delete(`/api/admin/doc-links/${d.id}`), tc("deleted")).then(() => undefined)} />
+            </li>
+          ))}
+        </ul>
+      </Card>
       <Modal isOpen={draft !== null} onClose={() => setDraft(null)} title={draft?.id ? t("editTitle") : t("newTitle")} size="lg">
         {draft && (
           <form onSubmit={submit} className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -252,7 +286,7 @@ export function DocLinksManager() {
             <Textarea label={t("descriptionVi")} value={draft.descriptionVi ?? ""} onChange={(e) => set("descriptionVi", e.target.value || null)} rows={3} />
             <Textarea label={t("descriptionEn")} value={draft.descriptionEn ?? ""} onChange={(e) => set("descriptionEn", e.target.value || null)} rows={3} />
             <Input label={t("npm")} value={draft.npmPackage ?? ""} onChange={(e) => set("npmPackage", e.target.value || null)} placeholder="@scope/name" />
-            <Input label={t("order")} type="number" min={0} value={String(draft.sortOrder)} onChange={(e) => set("sortOrder", Number(e.target.value))} />
+            <NumberInput label={t("order")} min={0} value={draft.sortOrder} onChange={(e) => set("sortOrder", Number(e.target.value) || 0)} showSteppers />
             <Switch checked={draft.isActive} onCheckedChange={(v) => set("isActive", v)} label={t("active")} />
             <div className="flex justify-end gap-2 sm:col-span-2">
               <Button type="button" variant="ghost" onClick={() => setDraft(null)}>

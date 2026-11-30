@@ -16,11 +16,13 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
   ]);
   if (!post) notFound();
   const translations = await postApp.translationsForAdmin(post);
+  const other = translations.find((tr) => tr.locale !== post.locale);
+  const pairedPost = other ? await postApp.getForAdmin(other.id).catch(() => null) : null;
 
   return (
     <>
       <AdminHeader title={t("editTitle")} />
-      <PostEditor post={post} translations={translations} categories={categories} tags={tags} />
+      <PostEditor post={post} pairedPost={pairedPost} translations={translations} categories={categories} tags={tags} />
     </>
   );
 }
