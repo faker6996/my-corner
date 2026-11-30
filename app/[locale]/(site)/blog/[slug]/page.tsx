@@ -61,7 +61,8 @@ export default async function PostPage({ params }: Props) {
 
   const [t, format, related, site] = await Promise.all([getTranslations("blog"), getFormatter(), postApp.related(post), settingsApp.site(locale)]);
   const otherLanguage = translations.find((tr) => tr.locale !== post.locale);
-  const { html, toc } = renderArticle(post.content);
+  // Figure labels follow the article's own language, not the page locale.
+  const { html, toc } = renderArticle(post.content, { figureLabel: post.locale === "vi" ? "Hình" : "Figure" });
   const url = absoluteUrl(`/${post.locale}/blog/${post.slug}`);
 
   return (

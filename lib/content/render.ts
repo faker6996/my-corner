@@ -61,6 +61,8 @@ const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   },
 };
 
+const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
 export function sanitizeArticleHtml(html: string): string {
   return sanitizeHtml(html, SANITIZE_OPTIONS);
 }
@@ -91,7 +93,8 @@ function highlight(pre: HTMLElement) {
  * Sanitise stored HTML, then enhance it for reading:
  * stable heading ids + table of contents, syntax-highlighted code, scrollable tables.
  */
-export function renderArticle(rawHtml: string): RenderedArticle {
+export function renderArticle(rawHtml: string, options: { figureLabel?: string } = {}): RenderedArticle {
+  const figureLabel = options.figureLabel ?? "Figure";
   // blockTextElements: {} so <pre><code> is parsed as elements, not raw text.
   const root = parse(sanitizeArticleHtml(rawHtml), { blockTextElements: {} });
   const toc: TocItem[] = [];
@@ -109,6 +112,18 @@ export function renderArticle(rawHtml: string): RenderedArticle {
   }
 
   root.querySelectorAll("pre").forEach(highlight);
+
+  // An image with a title becomes a numbered figure; the title is its caption.
+  // (title survives editing in UEditor, unlike a hand-written <figure>.)
+  let figure = 0;
+  for (const img of root.querySelectorAll("img[title]")) {
+    const caption = img.getAttribute("title")?.trim();
+    if (!caption || img.parentNode?.tagName === "FIGURE") continue;
+    figure += 1;
+    img.removeAttribute("title");
+    const host = img.parentNode?.tagName === "P" && img.parentNode.childNodes.length === 1 ? img.parentNode : img;
+    host.replaceWith(`<figure>${img.toString()}<figcaption><span>${escapeHtml(figureLabel)} ${figure}</span> ${escapeHtml(caption)}</figcaption></figure>`);
+  }
 
   for (const table of root.querySelectorAll("table")) {
     if (table.parentNode?.getAttribute?.("class") !== "tableWrapper") {

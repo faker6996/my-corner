@@ -534,3 +534,23 @@
 .word-highlight.is-live [data-word][data-accent][data-on] {
   color: var(--signal);
 }
+
+/* Figures: <img title="…"> is turned into <figure><figcaption> by renderArticle() */
+.prose-article figure {
+  margin-block: 2em;
+}
+.prose-article figure img {
+  width: 100%;
+}
+.prose-article figcaption {
+  margin-top: 0.75em;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--muted-ink);
+}
+.prose-article figcaption span {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--signal-ink);
+  margin-right: 0.35em;
+}

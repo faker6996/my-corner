@@ -76,6 +76,12 @@ components/** (client)  →  lib/client/api.ts  →  /api/*
 - Accessibility: control có nhãn, vùng chạm ≥ 44px (`min-h-11`), ảnh có `alt` (ảnh trang trí `alt=""`), heading theo thứ tự.
 - Logo: nguồn duy nhất `app/icon.svg`; component `components/ui/logo.tsx`. Không vẽ lại logo ở chỗ khác.
 
+## Bài viết blog
+
+- Viết theo `docs/WRITING_GUIDE.md`: mở đầu bằng tình huống cụ thể, H2 là phát hiện/quyết định, có số đo hoặc dấu vết thất bại thật, mục "Điều rút ra" và "Nếu làm lại".
+- Mỗi bài có bản vi và en liên kết bằng `translation_key`. API `PUT /api/admin/posts/:id` thiếu `translationOfId` sẽ **huỷ liên kết**.
+- Hình tự vẽ, chữ tiếng Anh; chú thích bằng thuộc tính `title` của ảnh (render thành `<figure>` có đánh số).
+
 ## Code style
 
 - TypeScript strict, không `any` (🔒), không biến thừa (🔒), không `console.log` ngoài `lib/core/logger.ts` (🔒 cảnh báo).
