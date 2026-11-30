@@ -53,7 +53,7 @@ Everything personal is edited in **/admin → Site content** (profile, bio, skil
 
 - Container `my-corner` on `127.0.0.1:3006`, attached to the `network_default` Docker network to reach the shared Postgres (`inf_vn_db`, database `my_corner`) and Redis (`redis`, keys prefixed `my-corner:`).
 - Host nginx (`/etc/nginx/sites-available/bachtv.aistudio.com.vn`, listen 8083) proxies the domain to port 3006.
-- Uploads live in the Docker volume `my-corner-uploads`.
+- Uploads live in `/mnt/inf_storage/bachtv/my-corner/uploads` on the host (owned by uid 1001).
 
 Jenkins: see the header of `Jenkinsfile` (secret file credential `my-corner-env-dev` = contents of `.env.prod`). Manual deploy:
 

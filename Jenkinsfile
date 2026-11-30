@@ -23,7 +23,7 @@ pipeline {
     IMAGE_LATEST   = 'my-corner:latest'
     DEPLOY_PORT    = '3006'
     DOCKER_NETWORK = 'network_default'   // shared Postgres (inf_vn_db) and Redis (redis)
-    UPLOAD_VOLUME  = 'my-corner-uploads'
+    UPLOAD_DIR     = '/mnt/inf_storage/bachtv/my-corner/uploads'  // owned by uid 1001
   }
 
   stages {
@@ -59,7 +59,7 @@ pipeline {
               --network "$DOCKER_NETWORK" \
               --env-file "$ENV_FILE" \
               -p "127.0.0.1:${DEPLOY_PORT}:3000" \
-              -v "${UPLOAD_VOLUME}:/app/data/uploads" \
+              -v "${UPLOAD_DIR}:/app/data/uploads" \
               --memory 768m \
               "$IMAGE"
           '''

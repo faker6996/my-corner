@@ -14,17 +14,14 @@ services:
     ports:
       - "127.0.0.1:${DEPLOY_PORT:-3006}:3000"
     volumes:
-      - my-corner-uploads:/app/data/uploads
+      # Host storage; the folder must be owned by uid 1001 (the image's "nextjs" user).
+      - /mnt/inf_storage/bachtv/my-corner/uploads:/app/data/uploads
     networks:
       - shared
     deploy:
       resources:
         limits:
           memory: 768M
-
-volumes:
-  my-corner-uploads:
-    name: my-corner-uploads
 
 networks:
   shared:
