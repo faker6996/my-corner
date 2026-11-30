@@ -1,7 +1,23 @@
 # my-corner v2 — Kế hoạch rebuild
 
-> Trạng thái: **CHỜ DUYỆT**. Chưa sửa dòng code nào. Thay thế `PLAN.md` cũ sau khi duyệt.
-> Ngày lập: 2026-11-30 · Branch triển khai: `rebuild/v2`
+> Trạng thái: **ĐÃ TRIỂN KHAI (dev)** — https://bachtv.aistudio.com.vn · Branch: `rebuild/v2`
+> Ngày lập: 2026-11-30
+
+## Quyết định đã chốt (30/11/2026)
+
+| Câu hỏi | Quyết định |
+|---|---|
+| Q1 Thông tin cá nhân | Nhập qua /admin → Nội dung trang. Code không chứa dữ liệu bịa; ô trống thì phần đó ẩn |
+| Q2 Editor | UEditor (underverse), lưu HTML; sanitize khi lưu và khi render, highlight.js phía server |
+| Q3 Xoá code | Xoá toàn bộ nhóm a–e, bỏ cả SSO. Admin đăng nhập bằng email + mật khẩu |
+| Q4 Ngôn ngữ | vi (mặc định) + en; mỗi bài một ngôn ngữ (`posts.locale`) |
+| Q5 Thiết kế | A — Editorial Engineer |
+| Q6 Bình luận | Khách vãng lai, hiện ngay; honeypot + rate limit; >2 link tự vào spam |
+| Q7 Dự án | Underverse UI seed sẵn (thư viện); repo khác chọn trong /admin → Dự án |
+
+**Khác với plan ban đầu:** dùng database mới `my_corner` (role riêng) trên Postgres dùng chung `inf_vn_db` thay vì migrate DB cũ (không tồn tại DB cũ của my-corner); `database/schema.sql` thay `create_table.sql`; bảng `featured_projects` đổi tên thành `projects` + `hidden_repos`.
+
+**Còn mở:** SMTP chưa cấu hình (form liên hệ vẫn lưu DB, chưa gửi mail; quên mật khẩu chưa gửi được); Jenkins job + credential cần tạo trên UI; Lighthouse chưa đo.
 
 ---
 
