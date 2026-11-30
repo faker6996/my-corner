@@ -144,7 +144,8 @@
     "copyLink": "Copy link",
     "linkCopied": "Link copied",
     "relatedLabel": "Keep reading",
-    "relatedTitle": "Related posts"
+    "relatedTitle": "Related posts",
+    "readIn": "{language, select, vi {Read in Vietnamese} other {Read in English}} →"
   },
   "comments": {
     "title": "Comments",
@@ -305,7 +306,10 @@
       "saved": "Post saved",
       "checkFields": "Check the highlighted fields",
       "failed": "Couldn’t save the post",
-      "uploadFailed": "Upload failed"
+      "uploadFailed": "Upload failed",
+      "translationOf": "Translation of",
+      "translationHint": "Pick the same article in the other language to link both versions.",
+      "noTranslation": "Not linked"
     },
     "taxonomy": {
       "title": "Categories & tags",

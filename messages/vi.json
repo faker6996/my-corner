@@ -144,7 +144,8 @@
     "copyLink": "Sao chép link",
     "linkCopied": "Đã sao chép đường dẫn",
     "relatedLabel": "Đọc tiếp",
-    "relatedTitle": "Bài liên quan"
+    "relatedTitle": "Bài liên quan",
+    "readIn": "{language, select, en {Đọc bằng tiếng Anh} other {Đọc bằng tiếng Việt}} →"
   },
   "comments": {
     "title": "Bình luận",
@@ -305,7 +306,10 @@
       "saved": "Đã lưu bài viết",
       "checkFields": "Kiểm tra lại các trường đánh dấu",
       "failed": "Chưa lưu được bài viết",
-      "uploadFailed": "Tải ảnh lên thất bại"
+      "uploadFailed": "Tải ảnh lên thất bại",
+      "translationOf": "Bản dịch của bài",
+      "translationHint": "Chọn bài cùng nội dung ở ngôn ngữ còn lại để liên kết hai bản.",
+      "noTranslation": "Chưa liên kết"
     },
     "taxonomy": {
       "title": "Danh mục & thẻ",

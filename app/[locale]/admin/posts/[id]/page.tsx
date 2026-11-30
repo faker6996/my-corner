@@ -15,11 +15,12 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
     taxonomyApp.adminTags(),
   ]);
   if (!post) notFound();
+  const translations = await postApp.translationsForAdmin(post);
 
   return (
     <>
       <AdminHeader title={t("editTitle")} />
-      <PostEditor post={post} categories={categories} tags={tags} />
+      <PostEditor post={post} translations={translations} categories={categories} tags={tags} />
     </>
   );
 }

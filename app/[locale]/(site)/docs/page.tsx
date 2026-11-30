@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageAlternates } from "@/lib/seo";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowUpRight } from "lucide-react";
 import { EmptyState, PageHeader } from "@/components/site/primitives";
@@ -8,7 +9,7 @@ import { projectApp } from "@/lib/modules/projects/applications/project_app";
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "docs" });
-  return { title: t("title"), description: t("lead"), alternates: { canonical: `/${locale}/docs`, languages: { vi: "/vi/docs", en: "/en/docs" } } };
+  return { title: t("title"), description: t("lead"), alternates: pageAlternates(locale, "/docs") };
 }
 
 export default async function DocsPage({ params }: { params: Promise<{ locale: Locale }> }) {

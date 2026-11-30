@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { Comments } from "@/components/blog/comments";
 import { PostActions } from "@/components/blog/post-actions";
 import { PostRow } from "@/components/blog/post-card";
 import { TableOfContents } from "@/components/blog/toc";
 import { ViewTracker } from "@/components/blog/view-tracker";
-import { ArticleJsonLd } from "@/components/site/json-ld";
+import { ArticleJsonLd, BreadcrumbJsonLd } from "@/components/site/json-ld";
 import { SectionHeading } from "@/components/site/primitives";
 import { CoverImage } from "@/components/ui/cover-image";
 import { Link } from "@/i18n/navigation";
@@ -14,27 +14,36 @@ import { renderArticle } from "@/lib/content/render";
 import type { Locale } from "@/lib/models";
 import { postApp } from "@/lib/modules/posts/applications/post_app";
 import { settingsApp } from "@/lib/modules/settings/applications/settings_app";
+import { articleLanguages } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 
 type Props = { params: Promise<{ locale: Locale; slug: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale, slug } = await params;
+  const { slug } = await params;
   const post = await postApp.getPublishedBySlug(slug);
   if (!post) return {};
   const description = post.seoDescription ?? post.excerpt ?? undefined;
+  const [translations, site] = await Promise.all([postApp.translations(post), settingsApp.site(post.locale)]);
+  const languages = articleLanguages([post, ...translations]);
   return {
     title: post.seoTitle ?? post.title,
     description,
-    alternates: { canonical: `/${locale}/blog/${post.slug}` },
+    alternates: { canonical: `/${post.locale}/blog/${post.slug}`, languages },
+    authors: [{ name: site.profile.name }],
+    keywords: post.tags.map((t) => t.name),
     openGraph: {
       type: "article",
+      url: `/${post.locale}/blog/${post.slug}`,
+      locale: post.locale === "vi" ? "vi_VN" : "en_US",
+      authors: [site.profile.name],
+      section: post.category?.name,
       title: post.seoTitle ?? post.title,
       description,
       publishedTime: post.publishedAt ?? undefined,
       modifiedTime: post.updatedAt,
       tags: post.tags.map((t) => t.name),
-      ...(post.coverImageUrl ? { images: [{ url: post.coverImageUrl }] } : {}),
+      ...(post.coverImageUrl ? { images: [{ url: post.coverImageUrl, alt: post.title }] } : {}),
     },
   };
 }
@@ -45,13 +54,26 @@ export default async function PostPage({ params }: Props) {
   const post = await postApp.getPublishedBySlug(slug);
   if (!post) notFound();
 
+  // Switching language on an article lands on its translation when one exists.
+  const translations = await postApp.translations(post);
+  const inPageLocale = translations.find((tr) => tr.locale === locale);
+  if (post.locale !== locale && inPageLocale) redirect(`/${locale}/blog/${inPageLocale.slug}`);
+
   const [t, format, related, site] = await Promise.all([getTranslations("blog"), getFormatter(), postApp.related(post), settingsApp.site(locale)]);
+  const otherLanguage = translations.find((tr) => tr.locale !== post.locale);
   const { html, toc } = renderArticle(post.content);
-  const url = absoluteUrl(`/${locale}/blog/${post.slug}`);
+  const url = absoluteUrl(`/${post.locale}/blog/${post.slug}`);
 
   return (
     <article>
       <ArticleJsonLd post={post} authorName={site.profile.name} url={url} />
+      <BreadcrumbJsonLd
+        items={[
+          { name: t("label"), url: absoluteUrl(`/${post.locale}/blog`) },
+          ...(post.category ? [{ name: post.category.name, url: absoluteUrl(`/${post.locale}/blog/category/${post.category.slug}`) }] : []),
+          { name: post.title, url },
+        ]}
+      />
       <ViewTracker postId={post.id} />
 
       <header className="wrap pb-10 pt-16 md:pt-24" data-enter>
@@ -80,13 +102,18 @@ export default async function PostPage({ params }: Props) {
           <span>{site.profile.name}</span>
           {post.publishedAt && <time dateTime={post.publishedAt}>{format.dateTime(new Date(post.publishedAt), { dateStyle: "long" })}</time>}
           <span>{t("readingTime", { minutes: post.readingMinutes })}</span>
+          {otherLanguage && (
+            <Link href={`/blog/${otherLanguage.slug}`} locale={otherLanguage.locale} className="link-draw text-signal-ink" hrefLang={otherLanguage.locale}>
+              {t("readIn", { language: otherLanguage.locale })}
+            </Link>
+          )}
         </p>
       </header>
 
       {post.coverImageUrl && (
         <div className="wrap mb-14">
           <div className="relative aspect-21/9 overflow-hidden rounded-lg border border-line bg-muted">
-            <CoverImage src={post.coverImageUrl} alt="" fill priority sizes="(min-width: 1200px) 1120px, 100vw" className="object-cover" />
+            <CoverImage src={post.coverImageUrl} alt={post.title} fill priority sizes="(min-width: 1200px) 1120px, 100vw" className="object-cover" />
           </div>
         </div>
       )}

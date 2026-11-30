@@ -29,6 +29,8 @@ export const postInputSchema = z.object({
   seoTitle: optionalText(255),
   seoDescription: optionalText(320),
   publishedAt: z.iso.datetime({ offset: true }).nullable().default(null),
+  /** Post in the other locale this one translates; null unlinks. */
+  translationOfId: z.number().int().positive().nullable().default(null),
 });
 
 export type PostInput = z.infer<typeof postInputSchema>;
@@ -37,5 +39,6 @@ export const adminListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
   status: z.enum(["draft", "published", "scheduled"]).optional(),
+  locale: z.enum(["vi", "en"]).optional(),
   q: z.string().trim().max(100).optional(),
 });

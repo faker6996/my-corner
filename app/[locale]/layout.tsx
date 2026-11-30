@@ -6,6 +6,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { Providers } from "@/components/providers";
 import { routing } from "@/i18n/routing";
+import { pageAlternates } from "@/lib/seo";
 import { siteUrl, SITE_NAME } from "@/lib/site";
 
 const sans = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-geist", display: "swap" });
@@ -34,12 +35,15 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     title: { default: t("title"), template: `%s · ${SITE_NAME}` },
     description: t("description"),
     applicationName: SITE_NAME,
-    alternates: {
-      canonical: `/${locale}`,
-      languages: { vi: "/vi", en: "/en" },
-      types: { "application/rss+xml": "/rss.xml" },
+    alternates: { ...pageAlternates(locale), types: { "application/rss+xml": "/rss.xml" } },
+    openGraph: {
+      type: "website",
+      siteName: SITE_NAME,
+      url: `/${locale}`,
+      locale: locale === "vi" ? "vi_VN" : "en_US",
+      alternateLocale: locale === "vi" ? ["en_US"] : ["vi_VN"],
     },
-    openGraph: { type: "website", siteName: SITE_NAME, locale: locale === "vi" ? "vi_VN" : "en_US" },
+    robots: { index: true, follow: true, "max-image-preview": "large" },
     twitter: { card: "summary_large_image" },
   };
 }

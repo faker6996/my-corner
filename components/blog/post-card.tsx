@@ -30,7 +30,7 @@ export async function PostRow({ post, index }: { post: PostSummary; index?: numb
       </div>
       {post.coverImageUrl && (
         <div className="zoom-frame relative aspect-4/3 rounded-md border border-line md:col-span-3">
-          <CoverImage src={post.coverImageUrl} alt="" fill sizes="(min-width: 768px) 280px, 100vw" className="object-cover" />
+          <CoverImage src={post.coverImageUrl} alt={post.title} fill sizes="(min-width: 768px) 280px, 100vw" className="object-cover" />
         </div>
       )}
     </article>

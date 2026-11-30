@@ -9,7 +9,7 @@ import { Button, Input, Switch, Textarea, useToast } from "@underverse-ui/underv
 import type { UEditorRef } from "@underverse-ui/underverse/ueditor";
 import { api, ApiRequestError } from "@/lib/client/api";
 import { uploadFile } from "@/lib/client/upload";
-import type { Category, Post, PostStatus, Tag } from "@/lib/models";
+import type { Category, Paginated, Post, PostStatus, PostSummary, PostTranslation, Tag } from "@/lib/models";
 import { cn } from "@/lib/utils";
 
 const UEditor = dynamic(() => import("@underverse-ui/underverse/ueditor"), {
@@ -32,6 +32,7 @@ interface FormState {
   seoTitle: string;
   seoDescription: string;
   publishedAt: string; // datetime-local value
+  translationOfId: number | null;
 }
 
 const toLocalInput = (iso: string | null) => {
@@ -40,7 +41,7 @@ const toLocalInput = (iso: string | null) => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 
-function initialState(post?: Post): FormState {
+function initialState(post?: Post, translations: PostTranslation[] = []): FormState {
   return {
     title: post?.title ?? "",
     slug: post?.slug ?? "",
@@ -56,19 +57,31 @@ function initialState(post?: Post): FormState {
     seoTitle: post?.seoTitle ?? "",
     seoDescription: post?.seoDescription ?? "",
     publishedAt: toLocalInput(post?.publishedAt ?? null),
+    translationOfId: translations.find((t) => t.locale !== (post?.locale ?? "vi"))?.id ?? null,
   };
 }
 
 const fieldClass = "h-10 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus:border-foreground";
 
-export function PostEditor({ post, categories, tags }: { post?: Post; categories: Category[]; tags: Tag[] }) {
+export function PostEditor({
+  post,
+  translations = [],
+  categories,
+  tags,
+}: {
+  post?: Post;
+  translations?: PostTranslation[];
+  categories: Category[];
+  tags: Tag[];
+}) {
   const t = useTranslations("admin.editor");
   const ts = useTranslations("admin.status");
   const locale = useLocale();
   const router = useRouter();
   const { addToast } = useToast();
   const editorRef = useRef<UEditorRef>(null);
-  const [form, setForm] = useState<FormState>(() => initialState(post));
+  const [form, setForm] = useState<FormState>(() => initialState(post, translations));
+  const [translationOptions, setTranslationOptions] = useState<PostSummary[]>([]);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -78,6 +91,15 @@ export function PostEditor({ post, categories, tags }: { post?: Post; categories
     setForm((f) => ({ ...f, [key]: value }));
     setDirty(true);
   };
+
+  // Candidates for the translation link: posts written in the other language.
+  useEffect(() => {
+    const other = form.locale === "vi" ? "en" : "vi";
+    api
+      .get<Paginated<PostSummary>>(`/api/admin/posts?locale=${other}&pageSize=100`)
+      .then((result) => setTranslationOptions(result.items))
+      .catch(() => setTranslationOptions([]));
+  }, [form.locale]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -106,7 +128,7 @@ export function PostEditor({ post, categories, tags }: { post?: Post; categories
           publishedAt: form.publishedAt ? new Date(form.publishedAt).toISOString() : null,
         };
         const saved = post ? await api.put<Post>(`/api/admin/posts/${post.id}`, payload) : await api.post<Post>("/api/admin/posts", payload);
-        setForm(initialState(saved));
+        setForm((current) => ({ ...initialState(saved), translationOfId: current.translationOfId }));
         setDirty(false);
         addToast({ type: "success", message: t("saved") });
         if (!post) router.replace(`/${locale}/admin/posts/${saved.id}`);
@@ -229,6 +251,23 @@ export function PostEditor({ post, categories, tags }: { post?: Post; categories
               <option value="vi">Tiếng Việt</option>
               <option value="en">English</option>
             </select>
+          </label>
+
+          <label className="block space-y-1.5 text-sm">
+            <span className="font-medium">{t("translationOf")}</span>
+            <select
+              className={fieldClass}
+              value={form.translationOfId ?? ""}
+              onChange={(e) => set("translationOfId", e.target.value ? Number(e.target.value) : null)}
+            >
+              <option value="">{t("noTranslation")}</option>
+              {translationOptions.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                </option>
+              ))}
+            </select>
+            <span className="block text-xs text-muted-foreground">{t("translationHint")}</span>
           </label>
 
           <Input label={t("slug")} value={form.slug} onChange={(e) => set("slug", e.target.value.toLowerCase())} description={t("slugHint")} error={errors.slug} />

@@ -1,10 +1,11 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { cached, invalidate, TAGS } from "@/lib/core/cache";
-import { transaction } from "@/lib/core/db";
+import { transaction, type Executor } from "@/lib/core/db";
 import { makeExcerpt, readingMinutes, slugify } from "@/lib/content/text";
 import { sanitizeArticleHtml } from "@/lib/content/render";
 import { AppError, notFound } from "@/lib/http/errors";
-import type { Post } from "@/lib/models";
+import type { Post, PostTranslation } from "@/lib/models";
 import { postRepo, type AdminListFilter, type PostWrite, type PublicListFilter } from "../repositories/post_repo";
 import type { PostInput } from "../schemas";
 
@@ -28,6 +29,22 @@ function resolvePublishedAt(input: PostInput, existing?: Post): Date | null {
   return existing?.publishedAt ? new Date(existing.publishedAt) : new Date();
 }
 
+/**
+ * Translation link: both posts end up with the same translation_key.
+ * The target gets a fresh key when it has none yet.
+ */
+async function resolveTranslationKey(input: PostInput, db: Executor, selfId?: number): Promise<string | null> {
+  if (!input.translationOfId) return null;
+  if (input.translationOfId === selfId) throw new AppError("VALIDATION", "A post cannot translate itself");
+  const target = await postRepo.findById(input.translationOfId);
+  if (!target) throw new AppError("VALIDATION", "Linked translation not found");
+  if (target.locale === input.locale) throw new AppError("VALIDATION", "A translation must be in the other language");
+  if (target.translationKey) return target.translationKey;
+  const key = randomUUID();
+  await postRepo.setTranslationKey(target.id, key, db);
+  return key;
+}
+
 async function toWrite(input: PostInput, existing?: Post): Promise<PostWrite> {
   // Stored HTML is sanitised once on write; rendering sanitises again as defence in depth.
   const content = sanitizeArticleHtml(input.content);
@@ -46,6 +63,7 @@ async function toWrite(input: PostInput, existing?: Post): Promise<PostWrite> {
     seoTitle: input.seoTitle,
     seoDescription: input.seoDescription,
     publishedAt: resolvePublishedAt(input, existing),
+    translationKey: null, // resolved inside the write transaction
   };
 }
 
@@ -54,8 +72,13 @@ async function toWrite(input: PostInput, existing?: Post): Promise<PostWrite> {
 const listPublicCached = cached((filter: PublicListFilter) => postRepo.listPublic(filter), "posts:list", [TAGS.posts]);
 const bySlugCached = cached((slug: string) => postRepo.findPublicBySlug(slug), "posts:slug", [TAGS.posts]);
 const relatedCached = cached(
-  (post: Pick<Post, "id" | "category" | "tags">, limit: number) => postRepo.related(post, limit),
+  (post: Pick<Post, "id" | "locale" | "category" | "tags">, limit: number) => postRepo.related(post, limit),
   "posts:related",
+  [TAGS.posts],
+);
+const translationsCached = cached(
+  (key: string, exceptId: number) => postRepo.translations(key, exceptId, true),
+  "posts:translations",
   [TAGS.posts],
 );
 const slugsCached = cached(() => postRepo.publicSlugs(), "posts:slugs", [TAGS.posts]);
@@ -67,7 +90,11 @@ export const postApp = {
     return bySlugCached(slug);
   },
 
-  related: (post: Post, limit = 3) => relatedCached({ id: post.id, category: post.category, tags: post.tags }, limit),
+  related: (post: Post, limit = 3) => relatedCached({ id: post.id, locale: post.locale, category: post.category, tags: post.tags }, limit),
+
+  /** Published versions of this article in other languages. */
+  translations: (post: Post): Promise<PostTranslation[]> =>
+    post.translationKey ? translationsCached(post.translationKey, post.id) : Promise.resolve([]),
 
   publishedSlugs: () => slugsCached(),
 
@@ -83,9 +110,14 @@ export const postApp = {
     return post;
   },
 
+  /** Every translation (any status) for the admin editor. */
+  translationsForAdmin: (post: Post): Promise<PostTranslation[]> =>
+    post.translationKey ? postRepo.translations(post.translationKey, post.id, false) : Promise.resolve([]),
+
   async create(input: PostInput, authorId: number): Promise<Post> {
     const data = await toWrite(input);
     const id = await transaction(async (db) => {
+      data.translationKey = await resolveTranslationKey(input, db);
       const newId = await postRepo.insert(data, authorId, db);
       await postRepo.replaceTags(newId, input.tagIds, db);
       return newId;
@@ -98,6 +130,7 @@ export const postApp = {
     const existing = await this.getForAdmin(id);
     const data = await toWrite(input, existing);
     await transaction(async (db) => {
+      data.translationKey = await resolveTranslationKey(input, db, id);
       await postRepo.update(id, data, db);
       await postRepo.replaceTags(id, input.tagIds, db);
     });

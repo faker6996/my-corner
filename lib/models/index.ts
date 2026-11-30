@@ -49,6 +49,8 @@ export interface PostSummary {
   commentCount: number;
   publishedAt: string | null;
   updatedAt: string;
+  /** Shared by every translation of the same article (one post per locale). */
+  translationKey: string | null;
   category: Pick<Category, "id" | "name" | "slug"> | null;
   tags: Pick<Tag, "id" | "name" | "slug">[];
 }
@@ -60,6 +62,15 @@ export interface Post extends PostSummary {
   seoTitle: string | null;
   seoDescription: string | null;
   createdAt: string;
+}
+
+/** Another-language version of a post. */
+export interface PostTranslation {
+  id: number;
+  locale: Locale;
+  slug: string;
+  title: string;
+  status: PostStatus;
 }
 
 export type CommentStatus = "visible" | "hidden" | "spam";

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageAlternates } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BlogIndex, parsePage } from "@/components/blog/blog-index";
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: category.name,
     description: category.description ?? undefined,
-    alternates: { canonical: `/${locale}/blog/category/${slug}` },
+    alternates: pageAlternates(locale, `/blog/category/${slug}`),
   };
 }
 
@@ -28,7 +29,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   const [t, result, categories, tags] = await Promise.all([
     getTranslations("blog"),
-    postApp.listPublished({ page: parsePage(sp.page), pageSize: 10, categorySlug: slug }),
+    postApp.listPublished({ locale, page: parsePage(sp.page), pageSize: 10, categorySlug: slug }),
     taxonomyApp.categories(),
     taxonomyApp.tags(),
   ]);

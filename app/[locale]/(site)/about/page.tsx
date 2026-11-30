@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageAlternates } from "@/lib/seo";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Download } from "lucide-react";
 import { CoverImage } from "@/components/ui/cover-image";
@@ -9,7 +10,7 @@ import { settingsApp } from "@/lib/modules/settings/applications/settings_app";
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "about" });
-  return { title: t("title"), alternates: { canonical: `/${locale}/about`, languages: { vi: "/vi/about", en: "/en/about" } } };
+  return { title: t("title"), alternates: pageAlternates(locale, "/about") };
 }
 
 export default async function AboutPage({ params }: { params: Promise<{ locale: Locale }> }) {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageAlternates } from "@/lib/seo";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BlogIndex, parsePage } from "@/components/blog/blog-index";
 import { PageHeader } from "@/components/site/primitives";
@@ -11,12 +12,14 @@ const PAGE_SIZE = 10;
 type Props = { params: Promise<{ locale: Locale }>; searchParams: Promise<{ page?: string; q?: string }> };
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const [{ locale }, { q }] = await Promise.all([params, searchParams]);
+  const [{ locale }, { q, page }] = await Promise.all([params, searchParams]);
+  const pageNumber = parsePage(page);
   const t = await getTranslations({ locale, namespace: "blog" });
   return {
     title: t("title"),
     description: t("lead"),
-    alternates: { canonical: `/${locale}/blog`, languages: { vi: "/vi/blog", en: "/en/blog" } },
+    // Each paginated page is its own canonical URL; search results are not indexed.
+    alternates: pageAlternates(locale, "/blog", pageNumber > 1 ? `page=${pageNumber}` : undefined),
     robots: q ? { index: false } : undefined,
   };
 }
@@ -27,7 +30,7 @@ export default async function BlogPage({ params, searchParams }: Props) {
   const query = sp.q?.trim().slice(0, 100) || undefined;
   const [t, result, categories, tags] = await Promise.all([
     getTranslations("blog"),
-    postApp.listPublished({ page: parsePage(sp.page), pageSize: PAGE_SIZE, q: query }),
+    postApp.listPublished({ locale, page: parsePage(sp.page), pageSize: PAGE_SIZE, q: query }),
     taxonomyApp.categories(),
     taxonomyApp.tags(),
   ]);

@@ -90,7 +90,8 @@ CREATE TABLE IF NOT EXISTS posts (
   published_at     TIMESTAMPTZ,
   created_at       TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
   updated_at       TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-  deleted_at       TIMESTAMPTZ
+  deleted_at       TIMESTAMPTZ,
+  translation_key  UUID          -- same value on every translation of one article
 );
 CREATE INDEX IF NOT EXISTS idx_posts_public   ON posts(status, published_at DESC) WHERE deleted_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_posts_category ON posts(category_id);

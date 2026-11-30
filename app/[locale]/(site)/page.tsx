@@ -22,7 +22,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: L
     getTranslations("home"),
     settingsApp.site(locale),
     projectApp.showcase(locale),
-    postApp.listPublished({ page: 1, pageSize: 3 }),
+    postApp.listPublished({ locale, page: 1, pageSize: 3 }),
   ]);
 
   const { profile, skills } = site;

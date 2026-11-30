@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageAlternates } from "@/lib/seo";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowLink, PageHeader, SectionHeading } from "@/components/site/primitives";
 import { LibrarySpotlight, ProjectCard } from "@/components/site/projects";
@@ -10,7 +11,7 @@ import { GITHUB_URL } from "@/lib/site";
 export async function generateMetadata({ params }: { params: Promise<{ locale: Locale }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "projects" });
-  return { title: t("title"), description: t("lead"), alternates: { canonical: `/${locale}/projects`, languages: { vi: "/vi/projects", en: "/en/projects" } } };
+  return { title: t("title"), description: t("lead"), alternates: pageAlternates(locale, "/projects") };
 }
 
 export default async function ProjectsPage({ params }: { params: Promise<{ locale: Locale }> }) {
