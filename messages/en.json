@@ -245,7 +245,7 @@
     "newPassword": "New password",
     "confirmPassword": "Repeat password",
     "savePassword": "Save password",
-    "passwordRule": "At least 10 characters.",
+    "passwordRule": "At least 10 characters, at most 72 bytes (accented letters count as 2–3).",
     "mismatch": "The two passwords don’t match.",
     "tokenMissing": "This link is missing its reset code. Open the link from the email again."
   },
@@ -546,7 +546,7 @@
       "current": "Current password",
       "new": "New password",
       "confirm": "Repeat new password",
-      "rule": "At least 10 characters.",
+      "rule": "At least 10 characters, at most 72 bytes (accented letters count as 2–3).",
       "mismatch": "The new passwords don’t match.",
       "failed": "Couldn’t change the password.",
       "signOutNote": "Changing it signs out every session.",

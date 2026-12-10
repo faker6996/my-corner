@@ -245,7 +245,7 @@
     "newPassword": "Mật khẩu mới",
     "confirmPassword": "Nhập lại mật khẩu",
     "savePassword": "Lưu mật khẩu",
-    "passwordRule": "Ít nhất 10 ký tự.",
+    "passwordRule": "Từ 10 ký tự, tối đa 72 byte (chữ có dấu tính 2–3 byte).",
     "mismatch": "Hai mật khẩu chưa khớp.",
     "tokenMissing": "Liên kết thiếu mã đặt lại. Mở lại liên kết trong email."
   },
@@ -546,7 +546,7 @@
       "current": "Mật khẩu hiện tại",
       "new": "Mật khẩu mới",
       "confirm": "Nhập lại mật khẩu mới",
-      "rule": "Ít nhất 10 ký tự.",
+      "rule": "Từ 10 ký tự, tối đa 72 byte (chữ có dấu tính 2–3 byte).",
       "mismatch": "Hai mật khẩu mới chưa khớp.",
       "failed": "Chưa đổi được mật khẩu.",
       "signOutNote": "Sau khi đổi, mọi thiết bị khác sẽ tự động đăng xuất.",

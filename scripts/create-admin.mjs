@@ -16,6 +16,7 @@ async function main() {
   const generated = !process.env.ADMIN_PASSWORD;
   const password = process.env.ADMIN_PASSWORD ?? randomBytes(15).toString("base64url");
   if (password.length < 10) throw new Error("ADMIN_PASSWORD must be at least 10 characters");
+  if (Buffer.byteLength(password, "utf8") > 72) throw new Error("ADMIN_PASSWORD must be at most 72 bytes (bcrypt ignores the rest)");
 
   const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
   await client.connect();
