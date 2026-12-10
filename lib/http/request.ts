@@ -5,8 +5,14 @@ import { z, type ZodType } from "zod";
 import { env } from "@/lib/core/env";
 import { badRequest } from "./errors";
 
-/** Parse and validate a JSON body. */
+/**
+ * Parse and validate a JSON body.
+ * The Content-Type check is a CSRF guard: a cross-site HTML form cannot send application/json,
+ * but with enctype="text/plain" it can send a body that is still valid JSON.
+ */
 export async function readJson<T>(req: NextRequest, schema: ZodType<T>): Promise<T> {
+  const type = req.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
+  if (type !== "application/json") throw badRequest("Content-Type must be application/json");
   let body: unknown;
   try {
     body = await req.json();
