@@ -1,0 +1,96 @@
+<p>Every time someone reads a post on this blog, the server runs one statement: <code>UPDATE posts SET view_count = view_count + 1 WHERE id = $1</code>. It looks harmless, but PostgreSQL doesn't change that number in place. It writes a whole new version of the row, and the old one stays on disk until something cleans it up.</p>
+<p>I built a 100,000-row table with the same kind of counter column, updated every row five times, and tracked its size after each step. Here is what I measured: the table grew six-fold, <code>VACUUM</code> gave none of that space back to the disk, and a single forgotten open transaction was enough to stop cleanup altogether.</p>
+<h2>In this post</h2>
+<ul>
+  <li><strong>Why UPDATE makes a table bigger:</strong> MVCC keeps old versions so other transactions can still read them.</li>
+  <li><strong>VACUUM versus VACUUM FULL:</strong> one marks space for reuse, the other rewrites the whole table.</li>
+  <li><strong>Long transactions block cleanup:</strong> how to spot them in <code>pg_stat_activity</code> and in <code>VACUUM VERBOSE</code> output.</li>
+  <li><strong>HOT updates and <code>fillfactor</code>:</strong> one way to reduce bloat, and what it costs.</li>
+</ul>
+<p>If you have a bloated table to deal with right now, jump to "A forgotten open transaction makes VACUUM useless".</p>
+
+<h2>UPDATE adds a new version instead of overwriting</h2>
+<p>PostgreSQL uses MVCC (multi-version concurrency control): readers don't block writers and writers don't block readers. To make that work, every UPDATE writes a new tuple. The old one stays where it is because a transaction reading an older snapshot may still need it. Once nobody can see it any more it becomes a <em>dead tuple</em>, waiting for <code>VACUUM</code>.</p>
+<p>The experiment runs on PostgreSQL 17.11 in Docker. I turned autovacuum off so each step is easy to observe (don't do this in production):</p>
+<pre><code class="language-sql">ALTER SYSTEM SET autovacuum = off; SELECT pg_reload_conf();
+
+CREATE TABLE posts_counter (id int PRIMARY KEY, title text, view_count int NOT NULL DEFAULT 0);
+INSERT INTO posts_counter SELECT g, 'Post number ' || g, 0 FROM generate_series(1, 100000) g;
+
+DO $$ BEGIN FOR i IN 1..5 LOOP UPDATE posts_counter SET view_count = view_count + 1; END LOOP; END $$;
+
+SELECT pg_size_pretty(pg_relation_size('posts_counter')) AS heap,
+       pg_size_pretty(pg_indexes_size('posts_counter'))  AS idx, n_dead_tup
+FROM pg_stat_user_tables WHERE relname = 'posts_counter';</code></pre>
+<p>The result:</p>
+<table>
+  <thead><tr><th>Step</th><th>Heap</th><th>Index</th><th><code>n_dead_tup</code></th></tr></thead>
+  <tbody>
+    <tr><td>After INSERT</td><td>5880 kB</td><td>2208 kB</td><td>0</td></tr>
+    <tr><td>After 5 full-table UPDATEs</td><td>34 MB</td><td>8792 kB</td><td>500,000</td></tr>
+  </tbody>
+</table>
+<p>One live version plus five dead ones makes six, and 6 × 5.9 MB is almost exactly 34 MB. The index grew too, from 2.2 MB to 8.8 MB, because each new version needs its own index entry.</p>
+<p>A <code>SELECT count(*)</code> has to read through the dead versions as well. <code>EXPLAIN (ANALYZE, BUFFERS)</code> showed the scan touching 4406 pages, against 735 for the compacted table. The table holds 100,000 real rows, but every scan reads the data of 600,000.</p>
+
+<h2>VACUUM frees space for reuse, not for the disk</h2>
+<p>I ran <code>VACUUM (VERBOSE)</code>. The output confirms that all 500,000 dead tuples were cleaned:</p>
+<pre><code class="language-bash">INFO:  finished vacuuming "postgres.public.posts_counter": index scans: 1
+pages: 0 removed, 4406 remain, 4406 scanned (100.00% of total)
+index scan needed: 3672 pages from table (83.34% of total) had 500000 dead item identifiers removed</code></pre>
+<p>Yet <code>pg_relation_size</code> still said 34 MB. The line "0 removed, 4406 remain" says why: a plain <code>VACUUM</code> marks free space inside each page for future writes. It can only truncate empty pages at the very end of the file.</p>
+<p>One more full-table UPDATE left the size at 34 MB instead of pushing it to 40 MB, because the new versions filled the space that had just been freed. That is the normal, healthy state of a table with steady writes: it keeps just enough free space to cycle through.</p>
+<img src="fig-1.svg" alt="Heap size at each step: 5880 kB after INSERT, 34 MB after five UPDATEs, still 34 MB after VACUUM and after one more UPDATE, back to 5880 kB after VACUUM FULL" title="Heap size at each step: VACUUM removes dead tuples but keeps the file size; only VACUUM FULL rewrites the table." />
+<p>To actually hand space back to the operating system you need <code>VACUUM FULL</code>. It rewrites the whole table into a new file and brings the heap back to 5880 kB and the index to 2208 kB, as Figure 1 shows. The price is an <code>ACCESS EXCLUSIVE</code> lock for the whole run, which blocks even SELECTs.</p>
+<blockquote>
+  <p><strong>Note:</strong> on a large table serving traffic, <code>VACUUM FULL</code> means downtime for that table. If you really need the space back without a long lock, look at the <code>pg_repack</code> extension, and try it on a copy first.</p>
+</blockquote>
+
+<h2>A forgotten open transaction makes VACUUM useless</h2>
+<p><code>VACUUM</code> may only remove versions that <em>no transaction can still see</em>. If one session opened a transaction earlier and left it there, every version newer than its snapshot has to stay.</p>
+<p>To reproduce it, session A runs <code>BEGIN ISOLATION LEVEL REPEATABLE READ</code>, one SELECT, and then sits idle. Meanwhile session B updates all 100,000 rows and session C runs <code>VACUUM VERBOSE</code>:</p>
+<pre><code class="language-bash"> pid | state  |    xact_age     | backend_xmin
+-----+--------+-----------------+--------------
+  65 | active | 00:00:02.461379 |          746
+
+tuples: 0 removed, 200000 remain, 100000 are dead but not yet removable
+removable cutoff: 746, which was 1 XIDs old when operation ended</code></pre>
+<p>"100000 are dead but not yet removable" is the line to look for, and <code>removable cutoff: 746</code> matches session A's <code>backend_xmin</code>. Once A committed, running <code>VACUUM</code> again reported <code>100000 removed</code>. Figure 2 shows the sequence.</p>
+<img src="fig-2.svg" alt="Timeline of three sessions: session A holds a snapshot, session B updates 100,000 rows, session C's first VACUUM removes nothing; after A commits, VACUUM removes 100,000 rows" title="An open snapshot in session A keeps 100,000 dead tuples alive; VACUUM can clean them only after A commits." />
+<p>In production the usual culprit is a connection sitting <code>idle in transaction</code>: code that opens a transaction, calls an external API and hangs, or a psql tab someone forgot about. This query lists the transactions holding the horizon back the longest:</p>
+<pre><code class="language-sql">SELECT pid, state, now() - xact_start AS xact_age, backend_xmin, left(query, 60) AS query
+FROM pg_stat_activity
+WHERE backend_xmin IS NOT NULL
+ORDER BY age(backend_xmin) DESC
+LIMIT 5;</code></pre>
+<p>A good safety net is <code>idle_in_transaction_session_timeout</code>. PostgreSQL then terminates sessions that sit idle inside a transaction for longer than the limit.</p>
+
+<h2>HOT updates and <code>fillfactor</code>: less index churn, bigger table</h2>
+<p>When an UPDATE changes no indexed column and the current page has room, PostgreSQL can do a HOT (heap-only tuple) update. The new version stays on the same page and needs no new index entry. The default <code>fillfactor = 100</code> packs pages full on INSERT, which leaves almost no room for HOT.</p>
+<p>I measured one full-table UPDATE on two copies of the table and read <code>n_tup_hot_upd</code> from <code>pg_stat_user_tables</code>:</p>
+<table>
+  <thead><tr><th><code>fillfactor</code></th><th>Heap after UPDATE</th><th>Index</th><th>HOT / all UPDATEs</th></tr></thead>
+  <tbody>
+    <tr><td>100 (default)</td><td>11 MB</td><td>4408 kB</td><td>0 / 100,000</td></tr>
+    <tr><td>70</td><td>13 MB</td><td>4408 kB</td><td>43,183 / 100,000</td></tr>
+  </tbody>
+</table>
+<p>With <code>fillfactor = 70</code>, 43% of the updates were HOT. The table is bigger from the start, though, because every page keeps 30% free. In this run both index sizes ended up equal, so I didn't see an index size win.</p>
+<p>A single full-table UPDATE uses up the reserved space quickly. For scattered updates like a view counter, with autovacuum cleaning steadily, the HOT ratio is probably higher. That is a guess I haven't measured, so measure it on your own workload before changing anything.</p>
+
+<h2>What I learned</h2>
+<h3>A big table doesn't always mean a lot of data</h3>
+<p>Before reaching for partitioning or a bigger disk, check <code>n_dead_tup</code> and compare <code>pg_relation_size</code> with how much data you really have.</p>
+<h3>VACUUM doesn't shrink files, and that's fine</h3>
+<p>Freed space gets reused. Save <code>VACUUM FULL</code> or <code>pg_repack</code> for tables that have bloated abnormally, and only when you can afford the locking cost.</p>
+<h3>Hunt long transactions before tuning autovacuum</h3>
+<p>One pinned snapshot defeats any autovacuum setting. The "dead but not yet removable" line in <code>VACUUM VERBOSE</code> is the first place to look.</p>
+<p>Which table in your system has the highest share of dead tuples? Run the <code>pg_stat_user_tables</code> query above and share what you find in the comments.</p>
+
+<h2>References</h2>
+<ul>
+  <li><a href="https://www.postgresql.org/docs/17/routine-vacuuming.html" target="_blank" rel="noopener noreferrer nofollow">PostgreSQL 17 — Routine Vacuuming</a></li>
+  <li><a href="https://www.postgresql.org/docs/17/sql-vacuum.html" target="_blank" rel="noopener noreferrer nofollow">PostgreSQL 17 — VACUUM</a></li>
+  <li><a href="https://www.postgresql.org/docs/17/storage-hot.html" target="_blank" rel="noopener noreferrer nofollow">PostgreSQL 17 — Heap-Only Tuples (HOT)</a></li>
+  <li><a href="https://www.postgresql.org/docs/17/runtime-config-client.html#GUC-IDLE-IN-TRANSACTION-SESSION-TIMEOUT" target="_blank" rel="noopener noreferrer nofollow">PostgreSQL 17 — idle_in_transaction_session_timeout</a></li>
+</ul>

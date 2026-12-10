@@ -1,0 +1,18 @@
+{
+  "publishAt": "2027-01-11T08:00:00+07:00",
+  "category": "lap-trinh",
+  "tags": ["Redis", "PostgreSQL", "Performance"],
+  "cover": "cover.svg",
+  "vi": {
+    "title": "Cache stampede: khi key hết hạn và 200 request cùng đập vào database",
+    "slug": "cache-stampede-khi-key-het-han-200-request-dap-vao-database",
+    "excerpt": "Một key cache hết hạn đúng lúc 200 request tới: cả 200 cùng chạy query, p99 lên gần 4 giây. Đo lại với khoá Redis và stale-while-revalidate: còn 1 query, p99 khoảng 60 ms và 5 ms.",
+    "seoDescription": "Tái hiện cache stampede với Redis và PostgreSQL: 200 request cùng miss cache, so sánh không khoá, khoá SET NX PX và stale-while-revalidate bằng số đo p99."
+  },
+  "en": {
+    "title": "Cache stampede: when a key expires and 200 requests hit the database at once",
+    "slug": "cache-stampede-200-requests-hit-the-database",
+    "excerpt": "A cache key expires just as 200 requests arrive: all 200 run the query and p99 climbs to almost 4 seconds. Measured again with a Redis lock and stale-while-revalidate: one query, p99 around 60 ms and 5 ms.",
+    "seoDescription": "Reproduce a cache stampede with Redis and PostgreSQL: 200 concurrent misses, then compare no lock, a SET NX PX lock and stale-while-revalidate by p99 latency."
+  }
+}

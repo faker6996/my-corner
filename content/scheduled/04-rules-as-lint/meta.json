@@ -1,0 +1,18 @@
+{
+  "publishAt": "2027-01-04T08:00:00+07:00",
+  "category": "ghi-chep",
+  "tags": ["AI", "TypeScript"],
+  "cover": "cover.svg",
+  "vi": {
+    "title": "Biến quy tắc kiến trúc thành ESLint rule để coding agent không vượt rào",
+    "slug": "bien-quy-tac-kien-truc-thanh-eslint-rule-cho-coding-agent",
+    "excerpt": "Quy tắc viết trong CLAUDE.md có thể bị bỏ qua, còn lint chạy trong Docker build thì không. Cách mình chặn import sai tầng bằng no-restricted-imports, và một lỗ hổng do flat config ghi đè rule mà mình chỉ thấy khi cố tình viết code sai.",
+    "seoDescription": "Chặn coding agent import sai tầng bằng ESLint no-restricted-imports: cấu hình theo thư mục, chạy trong Docker build, và bẫy flat config ghi đè rule giữa các block."
+  },
+  "en": {
+    "title": "Turn architecture rules into ESLint rules so coding agents stay inside the lines",
+    "slug": "architecture-rules-as-eslint-rules-for-coding-agents",
+    "excerpt": "A rule written in CLAUDE.md can be skipped; a lint that runs in the Docker build can't. How I block cross-layer imports with no-restricted-imports, and a gap caused by flat config overriding a rule that I only found by writing wrong code on purpose.",
+    "seoDescription": "Stop coding agents from importing across layers with ESLint no-restricted-imports: per-folder config, run in the Docker build, and the flat config override trap."
+  }
+}

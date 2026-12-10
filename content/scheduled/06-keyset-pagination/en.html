@@ -1,0 +1,96 @@
+<p>The post list on this blog paginates the way most of us start: <code>LIMIT 20 OFFSET (page - 1) * 20</code>. With a few dozen posts there's nothing to discuss. I wanted to see how that holds up once the table has a million rows and someone (or some bot) clicks through to page 45,000.</p>
+<p>I built a million-row table on PostgreSQL 17, measured <code>EXPLAIN ANALYZE</code> at several depths, and compared it with keyset pagination. The gap is huge. But keyset has an easy-to-make mistake of its own, one that loses data without any error.</p>
+<h2>In this post</h2>
+<ul>
+  <li><strong>OFFSET reads every row it skips:</strong> time and buffers grow with the page number, measured from page 1 to page 45,000.</li>
+  <li><strong>Keyset pagination:</strong> the last row of the previous page becomes the cursor, and the cost stays flat.</li>
+  <li><strong>The tie-breaker column:</strong> why <code>published_at</code> alone skips rows, and how to write a row comparison.</li>
+  <li><strong>Trade-offs:</strong> what keyset can't do, and when OFFSET is still fine.</li>
+</ul>
+<p>If you already use keyset and just want to check your <code>WHERE</code> clause, go to "No tie-breaker means lost rows".</p>
+
+<h2>OFFSET reads every row it skips</h2>
+<p>The test table has a million rows. <code>published_at</code> is rounded to the hour so that many rows share a timestamp, like a multi-author blog or a log table. That gives 26,945 distinct timestamps, about 37 rows each on average. The index matches the sort order exactly:</p>
+<pre><code class="language-sql">CREATE TABLE articles (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  title text NOT NULL, published_at timestamptz NOT NULL, body text NOT NULL
+);
+-- 1,000,000 rows, published_at rounded to the hour
+CREATE INDEX articles_pub_id ON articles (published_at DESC, id DESC);
+
+SELECT id, title, published_at FROM articles
+ORDER BY published_at DESC, id DESC
+LIMIT 20 OFFSET 900000;</code></pre>
+<p>I ran each depth five times and took the <code>Execution Time</code>:</p>
+<table>
+  <thead><tr><th>OFFSET</th><th>Execution Time (5 runs)</th><th>Shared buffers</th></tr></thead>
+  <tbody>
+    <tr><td>0</td><td>0.034 – 0.056 ms</td><td>5</td></tr>
+    <tr><td>1,000</td><td>0.171 – 0.308 ms</td><td>42</td></tr>
+    <tr><td>100,000</td><td>13.9 – 22.5 ms</td><td>3,722</td></tr>
+    <tr><td>500,000</td><td>77.9 – 105.4 ms</td><td>~18,600</td></tr>
+    <tr><td>900,000</td><td>161.0 – 174.7 ms</td><td>~33,450</td></tr>
+  </tbody>
+</table>
+<p>The plan at OFFSET 900,000 shows exactly what happens:</p>
+<pre><code class="language-bash">Limit (actual time=165.135..165.138 rows=20 loops=1)
+  Buffers: shared hit=9131 read=24321 written=9352
+  -&gt;  Index Scan using articles_pub_id on articles (actual time=0.034..141.654 rows=900020 loops=1)</code></pre>
+<p>The index scan produces 900,020 rows (<code>rows=900020</code>), and the <code>Limit</code> node throws away the first 900,000 to keep the last 20. The index gives the right order, but it can't skip ahead. Postgres has no way to know where row 900,000 is without counting from the start (Figure 1).</p>
+<img src="fig-1.svg" alt="Bar chart of shared buffers read to return 20 rows: 5 at OFFSET 0, 42 at OFFSET 1000, 3722 at OFFSET 100000, about 18600 at OFFSET 500000, about 33450 at OFFSET 900000, and only 4 for keyset" title="Buffers read to return 20 rows grow with OFFSET, while keyset at the same position reads only 4." />
+<p>For a blog with a few dozen posts, the last page is OFFSET a few hundred, so the current approach is fine. The trouble starts with big tables and deep pages: crawlers, exports, or an API client that keeps paging. Every page costs more than the one before.</p>
+
+<h2>Keyset: the last row of the previous page is the cursor</h2>
+<p>Instead of "skip 900,000 rows", keyset says "give me the 20 rows after this one". The client sends back the <code>(published_at, id)</code> of the previous page's last row:</p>
+<pre><code class="language-sql">SELECT id, title, published_at FROM articles
+WHERE (published_at, id) &lt; ('2020-04-22 06:00:00+00', 100001)
+ORDER BY published_at DESC, id DESC
+LIMIT 20;</code></pre>
+<pre><code class="language-bash">Index Scan using articles_pub_id on articles (actual time=0.012..0.014 rows=20 loops=1)
+  Index Cond: (ROW(published_at, id) &lt; ROW('2020-04-22 06:00:00+00'::timestamp with time zone, 100001))
+  Buffers: shared hit=4
+Execution Time: 0.053 ms</code></pre>
+<p>Same position as OFFSET 900,000, but now 0.053 – 0.075 ms over five runs, 4 buffers read and exactly 20 rows returned. The condition sits in <code>Index Cond</code>: Postgres jumps straight to the cursor in the B-tree and reads the next 20 entries. From page 1 to page 45,000 the cost barely moves.</p>
+<blockquote>
+  <p><strong>Note:</strong> the <code>(a, b) &lt; (x, y)</code> form only uses the index when the index columns and their directions match the <code>ORDER BY</code>. Here the index is <code>(published_at DESC, id DESC)</code> and both columns descend. With mixed directions, say <code>published_at DESC, id ASC</code>, a row comparison no longer expresses that order and you have to spell the condition out by hand.</p>
+</blockquote>
+
+<h2>No tie-breaker means lost rows</h2>
+<p>The most obvious way to write keyset uses only the timestamp, on the reasoning that "we sort by publish date, so the publish date is the cursor". I tried exactly that:</p>
+<pre><code class="language-sql">-- Before: cursor on published_at only
+WHERE published_at &lt; '2020-04-22 06:00:00+00'
+ORDER BY published_at DESC
+LIMIT 20</code></pre>
+<p>It ran fast and raised no error. But the previous page's last row (id 100001) has <code>published_at</code> 06:00, and 37 rows share that value, ids 99984 to 100020. The previous page took the 20 from 100020 down to 100001. With <code>&lt; 06:00</code>, the next page starts at 05:00, with id 99983:</p>
+<pre><code class="language-bash">=# SELECT count(*) FROM articles WHERE published_at = '2020-04-22 06:00:00+00';
+37
+=# SELECT count(*) FROM articles WHERE published_at = '2020-04-22 06:00:00+00' AND id &lt; 100001;
+17</code></pre>
+<p>The 17 rows from id 100000 to 99984 never show up on any page (Figure 2). Switch to <code>&lt;=</code> and you repeat the previous page's 20 rows instead. With a non-unique cursor there is no correct version.</p>
+<img src="fig-2.svg" alt="37 boxes for rows sharing the 06:00 timestamp: 20 black boxes belong to the previous page and 17 orange boxes are skipped when the condition uses published_at alone" title="37 rows share one published_at: a timestamp-only cursor skips 17 of them, while (published_at, id) continues correctly from id 100000." />
+<p>The fix is a unique tie-breaker column in the <code>ORDER BY</code>, in the cursor and in the index. <code>id</code> is the natural choice. The cursor <code>(published_at, id)</code> then pins exactly one position, and the row comparison continues from id 100000.</p>
+
+<h2>What keyset can't do</h2>
+<p>Keyset is fast because it only knows how to continue from a point, so it gives up a few things OFFSET hands you for free:</p>
+<ul>
+  <li><strong>Jumping to any page:</strong> there's no "page 37", only previous and next. Great for infinite scroll and APIs, less so for numbered pages under an admin table.</li>
+  <li><strong>Total page count:</strong> you still need a separate <code>count(*)</code>, which is expensive on big tables too. Consider showing "more" instead of a total.</li>
+  <li><strong>The cursor follows the sort order:</strong> change the sort and you change the cursor shape and the index with it.</li>
+</ul>
+<p>A common approach is to encode the cursor as an opaque base64 string before sending it to the client, so the internal shape can change later without breaking the API.</p>
+
+<h2>What I learned</h2>
+<h3>OFFSET pays for every row it skips</h3>
+<p>Time grows almost linearly with depth: from 0.04 ms on the first page to about 170 ms at OFFSET 900,000, just to return 20 rows.</p>
+<h3>The cursor must be unique</h3>
+<p>Always add a unique tie-breaker. Without one, the query stays fast and raises no error. It just quietly skips data.</p>
+<h3>The index has to match both the ORDER BY and the cursor</h3>
+<p>Check with <code>EXPLAIN</code>: the cursor condition belongs in <code>Index Cond</code>, not in <code>Filter</code>.</p>
+<p>How does your API paginate? If you've moved to keyset, how do you encode the cursor? Share it in the comments.</p>
+
+<h2>References</h2>
+<ul>
+  <li><a href="https://www.postgresql.org/docs/17/queries-limit.html" target="_blank" rel="noopener noreferrer nofollow">PostgreSQL 17 — LIMIT and OFFSET</a></li>
+  <li><a href="https://www.postgresql.org/docs/17/functions-comparisons.html#ROW-WISE-COMPARISON" target="_blank" rel="noopener noreferrer nofollow">PostgreSQL 17 — Row Constructor Comparison</a></li>
+  <li><a href="https://www.postgresql.org/docs/17/indexes-ordering.html" target="_blank" rel="noopener noreferrer nofollow">PostgreSQL 17 — Indexes and ORDER BY</a></li>
+</ul>

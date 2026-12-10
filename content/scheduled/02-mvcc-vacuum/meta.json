@@ -1,0 +1,18 @@
+{
+  "publishAt": "2026-12-21T08:00:00+07:00",
+  "category": "database",
+  "tags": ["PostgreSQL", "Performance"],
+  "cover": "cover.svg",
+  "vi": {
+    "title": "MVCC và VACUUM: vì sao bảng 5,9 MB phình lên 34 MB sau năm lần UPDATE",
+    "slug": "mvcc-va-vacuum-vi-sao-bang-phinh-sau-update",
+    "excerpt": "UPDATE trong PostgreSQL không ghi đè mà tạo bản ghi mới. Thử nghiệm trên 100.000 dòng cho thấy bảng phình gấp sáu, VACUUM không trả lại dung lượng, và một transaction mở quên đóng có thể chặn dọn dẹp.",
+    "seoDescription": "Tái hiện bảng PostgreSQL phình sau UPDATE: đọc n_dead_tup, so VACUUM với VACUUM FULL, tìm transaction dài chặn dọn dẹp và đo HOT update theo fillfactor."
+  },
+  "en": {
+    "title": "MVCC and VACUUM: why a 5.9 MB table grew to 34 MB after five UPDATEs",
+    "slug": "mvcc-vacuum-why-a-table-grows-after-updates",
+    "excerpt": "An UPDATE in PostgreSQL doesn't overwrite a row, it writes a new one. On 100,000 rows the table grew six-fold, VACUUM gave none of the space back, and one forgotten open transaction stopped cleanup entirely.",
+    "seoDescription": "Reproduce PostgreSQL table bloat after UPDATEs: read n_dead_tup, compare VACUUM with VACUUM FULL, find long transactions blocking cleanup and measure HOT."
+  }
+}

@@ -1,0 +1,108 @@
+<p>Cache theo kiểu "đọc Redis trước, miss thì query DB rồi ghi lại" chạy rất ổn cho tới đúng khoảnh khắc key hết hạn. Nếu lúc đó có 200 request cùng tới, cả 200 đều thấy cache trống, cả 200 đều chạy cùng một câu query, rồi cùng ghi đè một giá trị y hệt nhau vào Redis. Hiện tượng này gọi là cache stampede (hay thundering herd).</p>
+<p>Mình tái hiện nó bằng Redis 7.4 và PostgreSQL 17 trong Docker, đo ba cách làm: không làm gì, khoá bằng <code>SET NX</code>, và stale-while-revalidate. Mỗi cách chạy ba lần. Chênh lệch giữa chúng lớn hơn mình tưởng.</p>
+<h2>Trong bài này</h2>
+<ul>
+  <li><strong>Tái hiện stampede:</strong> 200 request cùng miss một key, đếm số query thật sự xuống Postgres.</li>
+  <li><strong>Khoá bằng <code>SET NX PX</code>:</strong> chỉ một request được nạp lại, phần còn lại chờ, có số đo p99.</li>
+  <li><strong>Stale-while-revalidate:</strong> trả bản cũ ngay lập tức, làm mới ở nền.</li>
+  <li><strong>Những chỗ dễ sai:</strong> TTL của khoá, cold start, và khi nào không cần làm gì.</li>
+</ul>
+<p>Nếu chỉ cần bảng so sánh, xem Hình 1 trong mục "Khoá bằng <code>SET NX</code>".</p>
+
+<h2>200 request cùng miss là 200 câu query giống hệt nhau</h2>
+<p>Câu query "đắt" trong thử nghiệm là một aggregate trên bảng 1 triệu dòng. Chạy riêng một mình mất 48,6 ms:</p>
+<pre><code class="language-js">const load = async () =&gt; {
+  dbCalls++;
+  const { rows } = await pool.query("SELECT count(*)::int AS n, max(published_at) AS last FROM articles");
+  return rows[0];
+};
+
+// Naive read-through cache
+async function naive(key) {
+  const hit = await redis.get(key);
+  if (hit) return JSON.parse(hit);
+  const v = await load();
+  await redis.set(key, JSON.stringify(v), "EX", 60);
+  return v;
+}</code></pre>
+<p>Kịch bản: xoá key để giả lập lúc vừa hết hạn, rồi bắn 200 lời gọi <code>naive(key)</code> cùng lúc bằng <code>Promise.all</code>. Pool kết nối Postgres có tối đa 20 kết nối, giống cấu hình hay gặp của một app nhỏ.</p>
+<pre><code class="language-bash">naive run 1: db queries=200  p50=2210.5ms  p99=3900.3ms  max=3910.6ms
+naive run 2: db queries=200  p50=2284.0ms  p99=3969.3ms  max=3973.2ms
+naive run 3: db queries=200  p50=1995.5ms  p99=3656.7ms  max=3679.0ms</code></pre>
+<p>Cả 200 request đều xuống DB. Một câu 48,6 ms biến thành p99 gần 4 giây: 200 câu query xếp hàng chờ 20 kết nối, và Postgres phải chạy cùng lúc 20 lần quét bảng 1 triệu dòng. Trên production, phần thiệt hại không dừng ở request đó. Pool bị chiếm hết nên mọi API khác cần DB cũng phải chờ theo.</p>
+
+<h2>Khoá bằng <code>SET NX</code>: một request nạp, phần còn lại chờ</h2>
+<p>Cách sửa đầu tiên: request nào giành được khoá thì được nạp lại, các request khác đợi một chút rồi đọc lại cache.</p>
+<pre><code class="language-js">async function withLock(key) {
+  for (;;) {
+    const hit = await redis.get(key);
+    if (hit) return JSON.parse(hit);
+    // PX 5000: the lock expires by itself if the loader crashes
+    if (await redis.set(`${key}:lock`, "1", "PX", 5000, "NX")) {
+      try {
+        const v = await load();
+        await redis.set(key, JSON.stringify(v), "EX", 60);
+        return v;
+      } finally {
+        await redis.del(`${key}:lock`);
+      }
+    }
+    await sleep(25); // someone else is loading: wait, then re-check the cache
+  }
+}</code></pre>
+<pre><code class="language-bash">lock  run 1: db queries=1  p50=62.2ms  p99=63.2ms  max=63.2ms
+lock  run 2: db queries=1  p50=61.6ms  p99=62.3ms  max=62.3ms
+lock  run 3: db queries=1  p50=59.8ms  p99=60.9ms  max=61.0ms</code></pre>
+<p>Chỉ còn đúng một câu query. p99 từ gần 4 giây xuống khoảng 60 ms, tức bằng thời gian một câu query cộng một hai vòng chờ 25 ms. Hình 1 đặt ba cách cạnh nhau.</p>
+<img src="fig-1.svg" alt="Hai biểu đồ cột: số query xuống Postgres là 200 khi không khoá, 1 khi có khoá SET NX, 1 khi dùng stale-while-revalidate; p99 lần lượt 3656–3969 ms, 61–63 ms và 3,5–6,2 ms" title="200 request cùng miss một key: số query xuống Postgres và p99 của ba cách, mỗi cách chạy ba lần." />
+<blockquote>
+  <p><strong>Lưu ý:</strong> TTL của khoá (<code>PX 5000</code>) phải dài hơn thời gian nạp chậm nhất bạn chấp nhận. Nếu query chạy lâu hơn TTL, khoá tự hết hạn giữa chừng và request thứ hai lại bắt đầu nạp. Lệnh <code>del</code> trong <code>finally</code> cũng có thể xoá nhầm khoá của người khác trong trường hợp đó. Muốn chặt chẽ hơn, lưu một giá trị ngẫu nhiên vào khoá và chỉ xoá khi giá trị còn khớp.</p>
+</blockquote>
+<p>Khoá giải quyết chuyện quá tải DB, nhưng cả 200 người dùng vẫn phải chờ trọn thời gian một câu query. Với câu query 48 ms thì không sao. Với câu 2 giây thì mỗi lần key hết hạn, 200 người cùng chờ 2 giây.</p>
+
+<h2>Stale-while-revalidate: không ai phải chờ DB</h2>
+<p>Ý tưởng là tách hai mốc hết hạn. Giá trị lưu kèm một mốc <em>mềm</em> (<code>softExp</code>, ở đây 60 giây), còn TTL thật của key trong Redis dài hơn nhiều (1 giờ). Khi qua mốc mềm, request vẫn nhận bản cũ ngay, còn một request duy nhất giành khoá để làm mới ở nền (Hình 2).</p>
+<pre><code class="language-js">async function swr(key) {
+  const raw = await redis.get(key);
+  if (raw) {
+    const { v, softExp } = JSON.parse(raw);
+    if (Date.now() &gt; softExp &amp;&amp; (await redis.set(`${key}:lock`, "1", "PX", 5000, "NX"))) {
+      void load()
+        .then((nv) =&gt; redis.set(key, JSON.stringify({ v: nv, softExp: Date.now() + 60_000 }), "EX", 3600))
+        .finally(() =&gt; redis.del(`${key}:lock`));
+    }
+    return v; // stale or fresh, answer now
+  }
+  return withLock(key + ":cold"); // nothing cached at all: fall back to the lock path
+}</code></pre>
+<pre><code class="language-bash">swr   run 1: db queries=1  p50=4.1ms  p99=5.1ms  max=5.3ms
+swr   run 2: db queries=1  p50=2.8ms  p99=3.5ms  max=3.5ms
+swr   run 3: db queries=1  p50=5.1ms  p99=6.2ms  max=6.2ms</code></pre>
+<p>Vẫn một câu query, nhưng giờ nó chạy ở nền. p99 của 200 request chỉ còn 3,5–6,2 ms, tức thời gian một lần <code>GET</code> Redis cộng phần xếp hàng của chính 200 request.</p>
+<img src="fig-2.svg" alt="Dòng thời gian của một giá trị cache: từ lúc ghi tới softExp 60 giây là còn mới, từ softExp tới TTL Redis 1 giờ là cũ nhưng vẫn được trả ngay trong khi một request làm mới ở nền" title="Hai mốc hết hạn: qua mốc mềm thì vẫn trả bản cũ ngay và làm mới ở nền, chỉ khi Redis đã xoá hẳn key mới phải đi đường khoá." />
+<p>Cái giá phải trả là người dùng có thể thấy dữ liệu cũ thêm một nhịp. Với số lượt xem, danh sách bài viết hay số sao GitHub thì hoàn toàn chấp nhận được. Với số dư tài khoản hay tồn kho thì không. Next.js cũng dùng đúng mô hình này cho <code>revalidate</code> theo thời gian: hết hạn thì vẫn trả bản cũ cho request đó, rồi làm mới ở nền.</p>
+
+<h2>Khi nào không cần làm gì</h2>
+<p>Stampede chỉ đáng lo khi hội đủ ba điều kiện: key được đọc rất nhiều, query nạp lại đắt, và nhiều request trùng đúng thời điểm hết hạn. Một key ít người đọc, hoặc query 2 ms, thì cách đơn giản nhất vẫn là cách đúng.</p>
+<p>Hai biện pháp rẻ nên cân nhắc trước khi viết khoá:</p>
+<ul>
+  <li><strong>Thêm jitter vào TTL:</strong> <code>EX 60 + random(0..10)</code> để các key cùng loại không hết hạn đồng loạt.</li>
+  <li><strong>Gộp request trong cùng process:</strong> giữ một <code>Map&lt;key, Promise&gt;</code> để các lời gọi trùng nhau trong một instance dùng chung một promise. Cách này không chặn được giữa nhiều instance, nhưng bớt được phần lớn khi bạn chỉ chạy một container.</li>
+</ul>
+
+<h2>Điều rút ra</h2>
+<h3>Đo số query xuống DB, không chỉ đo hit rate</h3>
+<p>Hit rate 99% vẫn có thể giấu một khoảnh khắc 200 query cùng lúc. Đếm số lần nạp lại mỗi lần key hết hạn mới thấy được vấn đề.</p>
+<h3>Khoá bảo vệ database, stale-while-revalidate bảo vệ người dùng</h3>
+<p>Khoá cắt từ 200 query xuống 1 nhưng mọi người vẫn chờ. SWR cắt luôn phần chờ, đổi lại dữ liệu có thể cũ thêm một nhịp.</p>
+<h3>TTL của khoá là một quyết định, không phải con số tuỳ tiện</h3>
+<p>Nó phải dài hơn thời gian nạp, và chỉ nên xoá khoá khi chắc đó là khoá của mình.</p>
+<p>Hệ thống của bạn đã từng gặp stampede chưa, và bạn xử lý bằng cách nào? Kể mình nghe ở phần bình luận nhé.</p>
+
+<h2>Tài liệu tham khảo</h2>
+<ul>
+  <li><a href="https://redis.io/docs/latest/commands/set/" target="_blank" rel="noopener noreferrer nofollow">Redis — SET (NX, PX)</a></li>
+  <li><a href="https://redis.io/docs/latest/develop/clients/patterns/distributed-locks/" target="_blank" rel="noopener noreferrer nofollow">Redis — Distributed locks</a></li>
+  <li><a href="https://www.rfc-editor.org/rfc/rfc5861" target="_blank" rel="noopener noreferrer nofollow">RFC 5861 — HTTP Cache-Control Extensions for Stale Content (stale-while-revalidate)</a></li>
+  <li><a href="https://nextjs.org/docs/app/api-reference/functions/unstable_cache" target="_blank" rel="noopener noreferrer nofollow">Next.js — unstable_cache (revalidate)</a></li>
+</ul>

@@ -1,0 +1,103 @@
+<p>Mình viết blog này cùng coding agent. File <code>CLAUDE.md</code> ở gốc repo liệt kê các quy tắc kiến trúc: trang và component không được import repository, code client không được kéo module server vào bundle, chỉ một file được dùng <code>next/cache</code>. Agent đọc file đó ở đầu mỗi phiên, nhưng đọc rồi thì chưa chắc đã làm theo, nhất là khi ngữ cảnh đã dài và nó đang mải sửa lỗi ở chỗ khác.</p>
+<p>Nên mình chuyển những quy tắc quan trọng nhất thành ESLint rule và cho lint chạy trong Docker build. Bài này kể cách làm, và một lỗ hổng trong chính cấu hình đó mà mình chỉ phát hiện ra khi cố tình viết code sai để thử.</p>
+<h2>Trong bài này</h2>
+<ul>
+  <li><strong>Vì sao quy tắc trong văn bản là chưa đủ:</strong> agent có thể bỏ qua văn bản, nhưng không vượt qua được build đỏ.</li>
+  <li><strong>Chặn import sai tầng bằng <code>no-restricted-imports</code>:</strong> cấu hình theo từng thư mục, kèm thông báo lỗi chỉ cách sửa.</li>
+  <li><strong>Bẫy của flat config:</strong> hai block cùng đặt một rule thì block sau thay thế hoàn toàn block trước, không gộp lại.</li>
+  <li><strong>Kiểm thử chính bộ lint:</strong> viết file vi phạm có chủ đích để xem rule có thật sự bắt được không.</li>
+</ul>
+<p>Nếu bạn đang dùng nhiều block <code>no-restricted-imports</code> trong <code>eslint.config.mjs</code>, đọc ngay mục "Block sau thay thế rule của block trước".</p>
+
+<h2>Agent bỏ qua được văn bản, không bỏ qua được build đỏ</h2>
+<p>Một quy tắc như "<code>app/**</code> không import repository" rất dễ bị vi phạm theo cách hợp lý: agent cần dữ liệu cho một trang, thấy sẵn hàm <code>postRepo.findById</code>, và import thẳng vào. Code chạy đúng, test cũng qua. Chỉ có kiến trúc bị thủng một lỗ: trang đó bỏ qua lớp application, nơi xử lý cache, validate và invalidate.</p>
+<p>Agent làm theo quy tắc khá tốt khi quy tắc nằm trong ngữ cảnh. Vấn đề là không có gì <em>bắt buộc</em> nó phải làm theo. Lint thì có: lệnh <code>npm run check</code> chạy <code>tsc</code> và <code>eslint</code>, và Dockerfile chạy lint trước <code>next build</code>. Agent nào muốn hoàn thành việc đều phải đi qua bước đó, và thông báo lỗi chính là chỉ dẫn sửa.</p>
+<p>Trong <code>CLAUDE.md</code>, mình đánh dấu 🔒 cho những quy tắc đã có lint. Nhìn vào là biết quy tắc nào được máy kiểm tra, quy tắc nào vẫn dựa vào lúc review.</p>
+
+<h2>Chặn import sai tầng theo từng thư mục</h2>
+<p>ESLint flat config cho phép áp rule theo glob <code>files</code>. Block dưới đây áp cho trang, layout và component. Mỗi pattern có <code>message</code> nói rõ phải làm gì thay vào đó:</p>
+<pre><code class="language-js">// Pages, layouts and components go through applications, never SQL.
+{
+  files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}"],
+  rules: {
+    "@typescript-eslint/no-restricted-imports": ["error", {
+      patterns: [
+        { group: ["**/repositories/*", "**/repositories"], message: "UI and routes call lib/modules/*/applications, not repositories." },
+        { group: ["@/lib/core/db"], message: "Database access belongs in a repository." },
+      ],
+    }],
+  },
+},</code></pre>
+<p>Mình dùng bản <code>@typescript-eslint</code> của rule thay cho bản gốc vì nó có <code>allowTypeImports</code>. Code client vẫn được <code>import type</code> từ module server, vì kiểu dữ liệu bị xoá khi build và không kéo gì vào bundle.</p>
+<p>Để kiểm tra, mình tạo một trang cố tình phạm cả bốn quy tắc rồi chạy lint:</p>
+<pre><code class="language-bash">$ npx eslint 'app/[locale]/zz-lint-probe/page.tsx'
+  1:1  error  'next/cache' import is restricted from being used. Use cached()/invalidate() from @/lib/core/cache
+  2:1  error  'next/link' import is restricted from being used. Use Link from @/i18n/navigation so the locale prefix is kept
+  3:1  error  '@/lib/core/db' import is restricted from being used by a pattern. Database access belongs in a repository
+  4:1  error  '@/lib/modules/posts/repositories/post_repo' import is restricted from being used by a pattern. UI and routes call lib/modules/*/applications, not repositories
+
+✖ 4 problems (4 errors, 0 warnings)</code></pre>
+<p>Cả bốn đều bị bắt, và mỗi dòng đã nói luôn cách sửa. Đây là loại thông báo agent đọc rồi tự sửa được mà không cần mình can thiệp.</p>
+
+<h2>Block sau thay thế rule của block trước, không gộp lại</h2>
+<p>Thư mục <code>components/admin/**</code> chạy hoàn toàn ở client, nên có thêm một block chặn mọi module server:</p>
+<pre><code class="language-js">// Client-only folders must not pull server code into the browser bundle (types are fine).
+{
+  files: ["components/admin/**/*.{ts,tsx}", "components/ui/**/*.{ts,tsx}", "lib/client/**/*.ts"],
+  rules: {
+    "@typescript-eslint/no-restricted-imports": ["error", {
+      patterns: [{
+        group: ["@/lib/core/*", "@/lib/modules/*", "@/lib/auth/*", "@/lib/http/*", "@/lib/integrations/*", "@/lib/content/*"],
+        allowTypeImports: true,
+        message: "Server-only module in client code. Call the API through lib/client/api instead.",
+      }],
+    }],
+  },
+},</code></pre>
+<p>Mình từng nghĩ một file trong <code>components/admin</code> sẽ chịu cả hai block: block chung chặn repository, block client chặn module server. Để thử, mình viết một file import repository bằng <strong>đường dẫn tương đối</strong> thay vì alias <code>@/</code>:</p>
+<pre><code class="language-ts">"use client";
+import { postRepo } from "../../../lib/modules/posts/repositories/post_repo";
+export const probe = [postRepo];</code></pre>
+<pre><code class="language-bash">$ npx eslint components/admin/zz-probe/probe.tsx
+$ echo $?
+0</code></pre>
+<p>Lint không báo gì và trả về exit 0. <code>--print-config</code> cho thấy lý do:</p>
+<pre><code class="language-bash">$ npx eslint --print-config components/admin/zz-probe/probe.tsx
+# rules["@typescript-eslint/no-restricted-imports"], shortened:
+[2, {"patterns": [{"group": ["@/lib/core/*", "@/lib/modules/*", "@/lib/auth/*", ...], "allowTypeImports": true, ...}]}]</code></pre>
+<p>Trong flat config, khi nhiều block cùng khớp một file và cùng đặt một rule, options của block sau <strong>thay thế</strong> options của block trước chứ không gộp lại (Hình 1). Rule chặn repository của block chung đã biến mất với thư mục admin. Block client chỉ chặn theo alias <code>@/lib/modules/*</code>, nên đường dẫn tương đối lọt qua.</p>
+<img src="fig-1.svg" alt="Sơ đồ hai block config: block 2 chặn repositories và db cho app và components, block 3 chặn module server cho components/admin; rule hiệu lực cho file admin chỉ còn pattern của block 3, pattern repositories biến mất và import tương đối lọt qua" title="Hai block cùng đặt @typescript-eslint/no-restricted-imports: với components/admin, block sau thay thế hoàn toàn block trước nên pattern repositories không còn hiệu lực." />
+<p>Cách sửa là đưa lại các pattern chung vào block client, để block này tự đầy đủ:</p>
+<pre><code class="language-js">patterns: [
+  { group: ["**/repositories/*", "**/repositories"], message: "UI and routes call lib/modules/*/applications, not repositories." },
+  { group: ["@/lib/core/db"], message: "Database access belongs in a repository." },
+  { group: ["@/lib/core/*", "@/lib/modules/*", /* … */], allowTypeImports: true, message: "Server-only module in client code. …" },
+],</code></pre>
+<p>Chạy lại cùng file probe với cấu hình đã gộp thì lỗi hiện ra như mong đợi:</p>
+<pre><code class="language-bash">  2:1  error  '../../../lib/modules/posts/repositories/post_repo' import is restricted from being used by a pattern. UI and routes call lib/modules/*/applications, not repositories
+
+✖ 1 problem (1 error, 0 warnings)</code></pre>
+<p>Cũng vì cơ chế thay thế này mà block cuối (áp cho <code>app/[locale]/**</code>) phải lặp lại dòng chặn <code>next/cache</code> bên cạnh dòng chặn <code>next/link</code>. Bỏ dòng đó đi thì các file trong <code>app/[locale]</code> lại được import <code>next/cache</code>.</p>
+<blockquote>
+  <p><strong>Lưu ý:</strong> mỗi khi thêm block mới có đặt một rule đã dùng ở block khác, chạy <code>eslint --print-config &lt;file&gt;</code> trên một file đại diện của thư mục đó để xem rule hiệu lực thật sự.</p>
+</blockquote>
+
+<h2>Bộ lint cũng cần test</h2>
+<p>Lỗ hổng trên có từ khi thêm block client, và không có lần build nào báo đỏ. Lint chỉ báo khi có vi phạm, nên một rule hỏng trông y hệt một codebase sạch. Cách duy nhất để biết rule còn hoạt động là cố tình viết code vi phạm và xem lint có bắt được không.</p>
+<p>Quy trình mình chọn khá đơn giản: tạo thư mục probe tạm trong đúng vùng cần kiểm tra, mỗi file phạm một quy tắc, chạy <code>eslint</code> trên thư mục đó, so số lỗi với số file, rồi xoá probe. Việc này cũng rất hợp để giao cho agent, vì nó đúng là loại việc lặp lại mà agent làm nhanh và không chán.</p>
+
+<h2>Điều rút ra</h2>
+<h3>Quy tắc quan trọng phải nằm ở nơi máy kiểm tra được</h3>
+<p>Văn bản giúp agent hiểu ý định. Lint và build đảm bảo ý định đó thật sự được tuân theo.</p>
+<h3>Thông báo lỗi là một phần của quy tắc</h3>
+<p>Một <code>message</code> nói rõ phải dùng gì thay thế giúp agent tự sửa ngay trong vòng lặp, không cần người nhắc.</p>
+<h3>Rule không báo lỗi chưa chắc là rule đúng</h3>
+<p>Hãy test bộ lint bằng file vi phạm có chủ đích, và dùng <code>--print-config</code> khi có nhiều block cùng chạm một rule.</p>
+<p>Bạn đã chuyển quy tắc nào của dự án thành lint? Chia sẻ ở phần bình luận nhé, mình đang tìm thêm ý tưởng cho danh sách 🔒.</p>
+
+<h2>Tài liệu tham khảo</h2>
+<ul>
+  <li><a href="https://eslint.org/docs/latest/use/configure/configuration-files" target="_blank" rel="noopener noreferrer nofollow">ESLint — Configuration Files (cascading configuration objects)</a></li>
+  <li><a href="https://eslint.org/docs/latest/rules/no-restricted-imports" target="_blank" rel="noopener noreferrer nofollow">ESLint — no-restricted-imports</a></li>
+  <li><a href="https://typescript-eslint.io/rules/no-restricted-imports/" target="_blank" rel="noopener noreferrer nofollow">typescript-eslint — no-restricted-imports (allowTypeImports)</a></li>
+</ul>
