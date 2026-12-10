@@ -34,14 +34,14 @@ Trạng thái: ✅ đã lên lịch trong DB · ✍️ đang viết · ⏳ chưa
 | 6 | 2027-01-18 | PG 2 | Phân trang OFFSET chậm dần ở trang cuối: chuyển sang keyset pagination | `EXPLAIN ANALYZE` trên 1 triệu dòng, OFFSET 0 / 100k / 900k so với keyset | Database | ✅ |
 | 7 | 2027-01-25 | NODE 2 | Streams và backpressure: xử lý file 1 GB mà RAM không phình | Đo RSS đỉnh khi `readFile` / pipe thủ công bỏ qua backpressure / `pipeline()` | Lập trình | ✅ |
 | 8 | 2027-02-01 | SEC 2 | Xoay vòng refresh token: dùng một lần, và chuyện gì xảy ra khi hai tab refresh cùng lúc | Postgres: hai transaction consume cùng token song song, kết quả `UPDATE … RETURNING` | Lập trình | ✅ |
-| 9 | 2027-02-08 | AGENT 2 | Review code do agent viết: checklist 10 phút trước khi merge | Diff thật của dự án, lỗi đã bắt được khi review | Ghi chép | ⏳ |
-| 10 | 2027-02-15 | OBS 1 | Log có cấu trúc (JSON) cho app Node.js: đủ để grep, đủ để tìm request lỗi | So sánh log text và JSON khi truy một request lỗi bằng `jq` | DevOps | ⏳ |
-| 11 | 2027-02-22 | PG 3 | Isolation level trong PostgreSQL: lost update, write skew và khi nào cần SERIALIZABLE | Hai session tái hiện từng hiện tượng, lỗi `40001` | Database | ⏳ |
-| 12 | 2027-03-01 | NEXT 1 | Server Actions hay Route Handlers: chọn theo ai gọi và lỗi trả về ra sao | Hai bản cài đặt cùng một form, so request/response thật | Lập trình | ⏳ |
-| 13 | 2027-03-08 | SEC 3 | CSRF năm 2027: SameSite cookie chặn được gì và không chặn được gì | Trang thử nghiệm cross-site, request kèm/không kèm cookie theo từng giá trị SameSite | Lập trình | ⏳ |
-| 14 | 2027-03-15 | OPS 1 | Ổ đĩa đầy lúc 2 giờ sáng: log Docker không giới hạn và cách giới hạn | `du` / `docker system df`, cấu hình `max-size`, `max-file` | DevOps | ⏳ |
-| 15 | 2027-03-22 | AGENT 3 | Vòng phản hồi cho coding agent: đo và rút ngắn `npm run check` | Thời gian `tsc`/`eslint` thật của repo, trước/sau incremental và cache | Ghi chép | ⏳ |
-| 16 | 2027-03-29 | NODE 3 | Rò rỉ bộ nhớ trong Node.js: đọc heap snapshot để tìm thủ phạm | Tái hiện leak bằng Map/closure, so hai heap snapshot | Lập trình | ⏳ |
+| 9 | 2027-02-08 | AGENT 2 | Review code do agent viết: checklist 10 phút trước khi merge | Diff thật của dự án, lỗi đã bắt được khi review | Ghi chép | ✅ |
+| 10 | 2027-02-15 | OBS 1 | Log có cấu trúc (JSON) cho app Node.js: đủ để grep, đủ để tìm request lỗi | So sánh log text và JSON khi truy một request lỗi bằng `jq` | DevOps | ✅ |
+| 11 | 2027-02-22 | PG 3 | Isolation level trong PostgreSQL: lost update, write skew và khi nào cần SERIALIZABLE | Hai session tái hiện từng hiện tượng, lỗi `40001` | Database | ✅ |
+| 12 | 2027-03-01 | NEXT 1 | Server Actions hay Route Handlers: chọn theo ai gọi và lỗi trả về ra sao | Hai bản cài đặt cùng một form, so request/response thật | Lập trình | ✅ |
+| 13 | 2027-03-08 | SEC 3 | CSRF năm 2027: SameSite cookie chặn được gì và không chặn được gì | Trang thử nghiệm cross-site, request kèm/không kèm cookie theo từng giá trị SameSite | Lập trình | ✅ |
+| 14 | 2027-03-15 | OPS 1 | Ổ đĩa đầy lúc 2 giờ sáng: log Docker không giới hạn và cách giới hạn | `du` / `docker system df`, cấu hình `max-size`, `max-file` | DevOps | ✅ |
+| 15 | 2027-03-22 | AGENT 3 | Vòng phản hồi cho coding agent: đo và rút ngắn `npm run check` | Thời gian `tsc`/`eslint` thật của repo, trước/sau incremental và cache | Ghi chép | ✅ |
+| 16 | 2027-03-29 | NODE 3 | Rò rỉ bộ nhớ trong Node.js: đọc heap snapshot để tìm thủ phạm | Tái hiện leak bằng Map/closure, so hai heap snapshot | Lập trình | ✅ |
 | 17 | 2027-04-05 | PG 4 | Advisory lock: chạy job đúng một lần khi có nhiều instance | Nhiều process cùng chạy job, đếm số lần chạy với/không có `pg_try_advisory_lock` | Database | ⏳ |
 | 18 | 2027-04-12 | REDIS 2 | Distributed lock bằng Redis: `SET NX PX` đủ dùng khi nào và hỏng ở đâu | Tái hiện lock hết hạn giữa chừng, fencing token | Lập trình | ⏳ |
 | 19 | 2027-04-19 | OBS 2 | Metrics kiểu RED cho API Next.js với Prometheus | `/metrics` thật, truy vấn PromQL rate/error/duration | DevOps | ⏳ |
