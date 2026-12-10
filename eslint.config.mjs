@@ -46,6 +46,8 @@ export default [
     },
   },
   // Client-only folders must not pull server code into the browser bundle (types are fine).
+  // A later block setting the same rule replaces its options instead of merging them,
+  // so the layer patterns above are repeated here or they stop applying to these folders.
   {
     files: ["components/admin/**/*.{ts,tsx}", "components/ui/**/*.{ts,tsx}", "lib/client/**/*.ts"],
     rules: {
@@ -53,6 +55,8 @@ export default [
         "error",
         {
           patterns: [
+            { group: ["**/repositories/*", "**/repositories"], message: "UI and routes call lib/modules/*/applications, not repositories." },
+            { group: ["@/lib/core/db"], message: "Database access belongs in a repository." },
             {
               group: ["@/lib/core/*", "@/lib/modules/*", "@/lib/auth/*", "@/lib/http/*", "@/lib/integrations/*", "@/lib/content/*"],
               allowTypeImports: true,
