@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Schedule pre-written bilingual posts (docs/EDITORIAL_CALENDAR.md).
 //
-//   node --env-file=.env scripts/schedule-post.mjs content/scheduled/01-event-loop-lag [more dirs…] [--dry-run] [--update]
+//   node --env-file=.env scripts/schedule-post.mjs data/scheduled/01-event-loop-lag [more dirs…] [--dry-run] [--update]
 //
 // Each directory holds meta.json, vi.html, en.html and the images they reference by file name
 // (cover + figures, .svg or .png). The script goes through the app's own code paths, not raw SQL:

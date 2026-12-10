@@ -3,7 +3,7 @@
 Mục tiêu: **mỗi tuần một bài** (cặp vi + en, liên kết `translation_key`), đăng **Thứ 2, 08:00 giờ Việt Nam** (`published_at` = Thứ 2 01:00 UTC, `status = 'scheduled'`).
 Bài tự hiện khi `published_at <= NOW()` (`IS_PUBLIC` trong `post_repo.ts`). Danh sách bài được cache tối đa 1 giờ nên bài có thể xuất hiện muộn nhất ~09:00.
 
-Quy tắc: viết theo `docs/WRITING_GUIDE.md`. Mỗi bài phải có số đo hoặc dấu vết lỗi thật, ghi ở cột "Bằng chứng". Không có cách đo thật thì đổi chủ đề, không bịa số.
+Quy tắc: viết theo `docs/WRITING_GUIDE.md`. Mỗi bài phải có số đo hoặc dấu vết lỗi thật, ghi ở cột "Bằng chứng". Không có cách đo thật thì đổi chủ đề, không bịa số. Chủ đề trùng bài đã đăng cũng đổi (ví dụ `lock_timeout` đã có trong bài expand/contract).
 Luôn viết trước ít nhất 4 tuần. Khi còn dưới 4 bài `scheduled` thì viết đợt mới.
 
 ## Series
@@ -36,13 +36,13 @@ Trạng thái: ✅ đã lên lịch trong DB · ✍️ đang viết · ⏳ chưa
 | 8 | 2027-02-01 | SEC 2 | Xoay vòng refresh token: dùng một lần, và chuyện gì xảy ra khi hai tab refresh cùng lúc | Postgres: hai transaction consume cùng token song song, kết quả `UPDATE … RETURNING` | Lập trình | ✅ |
 | 9 | 2027-02-08 | AGENT 2 | Review code do agent viết: checklist 10 phút trước khi merge | Diff thật của dự án, lỗi đã bắt được khi review | Ghi chép | ⏳ |
 | 10 | 2027-02-15 | OBS 1 | Log có cấu trúc (JSON) cho app Node.js: đủ để grep, đủ để tìm request lỗi | So sánh log text và JSON khi truy một request lỗi bằng `jq` | DevOps | ⏳ |
-| 11 | 2027-02-22 | PG 3 | Lock queue: một `ALTER TABLE` chờ lock có thể treo cả bảng, và `lock_timeout` cứu thế nào | Tái hiện bằng ba session psql, `pg_locks` / `pg_stat_activity` | Database | ⏳ |
+| 11 | 2027-02-22 | PG 3 | Isolation level trong PostgreSQL: lost update, write skew và khi nào cần SERIALIZABLE | Hai session tái hiện từng hiện tượng, lỗi `40001` | Database | ⏳ |
 | 12 | 2027-03-01 | NEXT 1 | Server Actions hay Route Handlers: chọn theo ai gọi và lỗi trả về ra sao | Hai bản cài đặt cùng một form, so request/response thật | Lập trình | ⏳ |
 | 13 | 2027-03-08 | SEC 3 | CSRF năm 2027: SameSite cookie chặn được gì và không chặn được gì | Trang thử nghiệm cross-site, request kèm/không kèm cookie theo từng giá trị SameSite | Lập trình | ⏳ |
 | 14 | 2027-03-15 | OPS 1 | Ổ đĩa đầy lúc 2 giờ sáng: log Docker không giới hạn và cách giới hạn | `du` / `docker system df`, cấu hình `max-size`, `max-file` | DevOps | ⏳ |
-| 15 | 2027-03-22 | AGENT 3 | Test là bản đặc tả cho agent: viết test trước, để agent viết code | Một tính năng nhỏ làm hai cách, số vòng sửa và lỗi lọt qua | Ghi chép | ⏳ |
+| 15 | 2027-03-22 | AGENT 3 | Vòng phản hồi cho coding agent: đo và rút ngắn `npm run check` | Thời gian `tsc`/`eslint` thật của repo, trước/sau incremental và cache | Ghi chép | ⏳ |
 | 16 | 2027-03-29 | NODE 3 | Rò rỉ bộ nhớ trong Node.js: đọc heap snapshot để tìm thủ phạm | Tái hiện leak bằng Map/closure, so hai heap snapshot | Lập trình | ⏳ |
-| 17 | 2027-04-05 | PG 4 | Isolation level trong PostgreSQL: lost update, write skew và khi nào cần SERIALIZABLE | Hai session tái hiện từng hiện tượng, lỗi `40001` | Database | ⏳ |
+| 17 | 2027-04-05 | PG 4 | Advisory lock: chạy job đúng một lần khi có nhiều instance | Nhiều process cùng chạy job, đếm số lần chạy với/không có `pg_try_advisory_lock` | Database | ⏳ |
 | 18 | 2027-04-12 | REDIS 2 | Distributed lock bằng Redis: `SET NX PX` đủ dùng khi nào và hỏng ở đâu | Tái hiện lock hết hạn giữa chừng, fencing token | Lập trình | ⏳ |
 | 19 | 2027-04-19 | OBS 2 | Metrics kiểu RED cho API Next.js với Prometheus | `/metrics` thật, truy vấn PromQL rate/error/duration | DevOps | ⏳ |
 | 20 | 2027-04-26 | SEC 4 | Content Security Policy với nonce trong Next.js mà không phá trang | Báo cáo vi phạm CSP thật, header trước/sau | Lập trình | ⏳ |
@@ -84,7 +84,9 @@ Trạng thái: ✅ đã lên lịch trong DB · ✍️ đang viết · ⏳ chưa
 
 ## Cách lên lịch một bài
 
-Mỗi bài là một thư mục `content/scheduled/<NN>-<chủ-đề>/`:
+Nơi lưu: **nội dung ở DB** (bảng `posts`), **ảnh ở storage upload** (`/uploads/…`). Bản nháp chỉ là đầu vào làm việc trên máy, nằm trong `data/scheduled/` (đã gitignore cùng `data/`), không commit. Muốn sửa bài đã lên lịch thì sửa trong /admin, hoặc sửa nháp rồi chạy lại với `--update`.
+
+Mỗi bài là một thư mục `data/scheduled/<NN>-<chủ-đề>/`:
 
 - `meta.json`: ngày đăng (`publishAt`, giờ VN), danh mục (slug), tag, tiêu đề/slug/excerpt/SEO cho vi và en.
 - `vi.html`, `en.html`: nội dung; ảnh tham chiếu bằng tên file (`src="fig-1.svg"`).
@@ -93,8 +95,8 @@ Mỗi bài là một thư mục `content/scheduled/<NN>-<chủ-đề>/`:
 - `.uploads.json`: do script tạo, ghi URL `/uploads/…` đã upload để chạy lại không upload trùng.
 
 ```bash
-node --env-file=.env scripts/schedule-post.mjs content/scheduled/09-* --dry-run   # chỉ lint
-node --env-file=.env scripts/schedule-post.mjs content/scheduled/09-*             # upload ảnh + insert scheduled
+node --env-file=.env scripts/schedule-post.mjs data/scheduled/09-* --dry-run   # chỉ lint
+node --env-file=.env scripts/schedule-post.mjs data/scheduled/09-*             # upload ảnh + insert scheduled
 ```
 
 Script đi qua code của app: ảnh qua `storeUpload()` (WebP, `yyyy/mm/<uuid>.webp`, bảng `media`; DB chỉ giữ URL), bài qua `postApp.saveBilingual()` (sanitize, slug, reading time, `translation_key`). Bài có slug vi đã tồn tại thì bỏ qua.
@@ -102,6 +104,6 @@ Script đi qua code của app: ảnh qua `storeUpload()` (WebP, `yyyy/mm/<uuid>.
 Ảnh được ghi vào `UPLOAD_DIR` của máy chạy script (`./data/uploads`). **Sau đó phải chép sang storage trên server trước ngày đăng** (cùng uid 1001 với container):
 
 ```bash
-cd data/uploads && grep -ho '/uploads/[^"]*' ../../content/scheduled/*/.uploads.json | sed 's|^/uploads/||' \
+cd data/uploads && grep -ho '/uploads/[^"]*' ../scheduled/*/.uploads.json | sed 's|^/uploads/||' \
   | tar cf - -T - | ssh ai_dev 'tar xf - -C /mnt/inf_storage/bachtv/my-corner/uploads'
 ```
