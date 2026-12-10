@@ -1,7 +1,7 @@
 import "server-only";
 import { env } from "@/lib/core/env";
 import { sendMail } from "@/lib/core/mail";
-import { badRequest, unauthorized } from "@/lib/http/errors";
+import { AppError, badRequest, unauthorized } from "@/lib/http/errors";
 import {
   hashPassword,
   hashToken,
@@ -14,6 +14,13 @@ import type { User } from "@/lib/models";
 import { authRepo, publicUser } from "../repositories/auth_repo";
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+
+/**
+ * Two tabs share one cookie jar but not one JavaScript context, so both can refresh with the same
+ * token. The loser arrives within this window; it gets ROTATED instead of a plain 401 so the route
+ * does not clear the cookies the winner has just received. No token is ever issued for it.
+ */
+const ROTATION_GRACE_SECONDS = 10;
 
 // Equalises timing between "unknown email" and "wrong password".
 const DUMMY_HASH = "$2b$12$Vv3BYt3du2V6.7GBtgWxeO.4oLcQzxkSq4JirbgZAkQrOtEJRY4kC";
@@ -43,8 +50,14 @@ export const authApp = {
 
   /** Rotate a refresh token. Each token can be used exactly once. */
   async refresh(refreshToken: string): Promise<IssuedSession> {
-    const userId = await authRepo.consumeRefreshToken(hashToken(refreshToken));
-    if (!userId) throw unauthorized("Session expired");
+    const tokenHash = hashToken(refreshToken);
+    const userId = await authRepo.consumeRefreshToken(tokenHash);
+    if (!userId) {
+      if (await authRepo.refreshTokenRevokedWithin(tokenHash, ROTATION_GRACE_SECONDS)) {
+        throw new AppError("ROTATED", "Session was just renewed");
+      }
+      throw unauthorized("Session expired");
+    }
     const user = await authRepo.userById(userId);
     if (!user?.isActive) throw unauthorized("Session expired");
     return issue(publicUser(user));

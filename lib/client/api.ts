@@ -23,14 +23,26 @@ export class ApiRequestError extends Error {
 
 let refreshing: Promise<boolean> | null = null;
 
-/** One shared refresh for concurrent 401s. */
+/** True when the session is usable again: renewed here, or (ROTATED) just renewed by another tab. */
+async function refreshOnce(): Promise<boolean> {
+  try {
+    const res = await fetch("/api/auth/refresh", { method: "POST" });
+    if (res.ok) return true;
+    const body = await res.json().catch(() => null);
+    return body?.error?.code === "ROTATED";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * One refresh for concurrent 401s: `refreshing` coalesces within this tab, the Web Lock across tabs
+ * (they share cookies, so a second tab waiting on the lock retries with the cookies the first one got).
+ */
 function refreshSession(): Promise<boolean> {
-  refreshing ??= fetch("/api/auth/refresh", { method: "POST" })
-    .then((r) => r.ok)
-    .catch(() => false)
-    .finally(() => {
-      refreshing = null;
-    });
+  refreshing ??= (navigator.locks ? navigator.locks.request("mc-refresh", refreshOnce) : refreshOnce()).finally(() => {
+    refreshing = null;
+  });
   return refreshing;
 }
 

@@ -18,7 +18,8 @@ export const POST = route(async (req) => {
   } catch (error) {
     if (!(error instanceof AppError)) throw error;
     const res = NextResponse.json({ error: { code: error.code, message: error.message } }, { status: error.status });
-    clearSessionCookies(res);
+    // ROTATED: another tab just renewed the session; clearing here would delete its new cookies.
+    if (error.code !== "ROTATED") clearSessionCookies(res);
     return res;
   }
 });
@@ -33,19 +34,22 @@ export async function GET(req: NextRequest) {
   const next = safeNextPath(req.nextUrl.searchParams.get("next"), `/${locale}/admin`);
   const token = req.cookies.get(REFRESH_COOKIE)?.value;
 
+  let rotated = false;
   if (token) {
     try {
       const session = await authApp.refresh(token);
       const res = NextResponse.redirect(new URL(next, origin));
       setSessionCookies(res, session);
       return res;
-    } catch {
-      // fall through to login
+    } catch (error) {
+      rotated = error instanceof AppError && error.code === "ROTATED";
     }
   }
   const login = new URL(`/${locale}/login`, origin);
   login.searchParams.set("next", next);
   const res = NextResponse.redirect(login);
-  clearSessionCookies(res);
+  // After a sibling tab's rotation the jar may already hold a fresh session: keep it, and let the
+  // login page forward to `next` when it finds one.
+  if (!rotated) clearSessionCookies(res);
   return res;
 }

@@ -59,6 +59,15 @@ export const authRepo = {
     return row?.user_id ?? null;
   },
 
+  /** True when this token was revoked within the last `seconds` (rotation, logout or password change). */
+  async refreshTokenRevokedWithin(tokenHash: string, seconds: number): Promise<boolean> {
+    const row = await sqlOne<{ recent: boolean }>(
+      `SELECT revoked_at > NOW() - make_interval(secs => $2) AS recent FROM refresh_tokens WHERE token_hash = $1`,
+      [tokenHash, seconds],
+    );
+    return row?.recent === true;
+  },
+
   async revokeRefreshToken(tokenHash: string): Promise<void> {
     await sql(`UPDATE refresh_tokens SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL`, [tokenHash]);
   },

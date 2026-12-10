@@ -6,6 +6,7 @@ export type ErrorCode =
   | "NOT_FOUND"
   | "CONFLICT"
   | "RATE_LIMITED"
+  | "ROTATED"
   | "INTERNAL";
 
 const statusByCode: Record<ErrorCode, number> = {
@@ -16,6 +17,8 @@ const statusByCode: Record<ErrorCode, number> = {
   NOT_FOUND: 404,
   CONFLICT: 409,
   RATE_LIMITED: 429,
+  // A refresh token that a sibling tab rotated a moment ago: still a 401, but the session may be fine.
+  ROTATED: 401,
   INTERNAL: 500,
 };
 
