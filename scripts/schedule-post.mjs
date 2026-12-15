@@ -5,13 +5,16 @@
 //
 // Each directory holds meta.json, vi.html, en.html and the images they reference by file name
 // (cover + figures, .svg or .png). The script goes through the app's own code paths, not raw SQL:
-//   - images → storeUpload() (WebP re-encode, UPLOAD_DIR/yyyy/mm/<uuid>.webp, row in `media`);
-//     only the /uploads/… URL ends up in the post HTML, never image bytes;
+//   - images → POST to the live server's /api/admin/media, i.e. storeUpload() running on the server
+//     (WebP re-encode, server UPLOAD_DIR/yyyy/mm/<uuid>.webp, row in `media`). Uploading locally
+//     instead left the files on this machine only and posts went live with broken images.
+//     The script signs in like the admin UI does, with PUBLISH_SITE_URL, PUBLISH_ADMIN_EMAIL and
+//     PUBLISH_ADMIN_PASSWORD from .env. Only the /uploads/… URL ends up in the post HTML;
 //   - posts  → bilingualPostInputSchema + postApp.saveBilingual() (sanitise, slug, reading time, translation_key).
-// Uploaded URLs are remembered in <dir>/.uploads.json so a re-run never uploads twice.
+// Uploaded URLs are remembered in <dir>/.uploads.json; a remembered URL is reused only if the live
+// site serves it, otherwise the image is uploaded again.
 // A post whose vi slug already exists is skipped, unless --update: then both versions are saved
-// again from the files (same ids, same translation_key, images reused from .uploads.json). Files land in the local UPLOAD_DIR:
-// copy them to the server's upload storage before the publish date.
+// again from the files (same ids, same translation_key).
 import { createRequire, registerHooks } from "node:module";
 import { existsSync, readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
@@ -62,8 +65,14 @@ if (dirs.length === 0) {
   process.exit(2);
 }
 
+const { PUBLISH_SITE_URL, PUBLISH_ADMIN_EMAIL, PUBLISH_ADMIN_PASSWORD } = process.env;
+if (!dryRun && (!PUBLISH_SITE_URL || !PUBLISH_ADMIN_EMAIL || !PUBLISH_ADMIN_PASSWORD)) {
+  console.error("Set PUBLISH_SITE_URL, PUBLISH_ADMIN_EMAIL and PUBLISH_ADMIN_PASSWORD in .env (see .env.example)");
+  process.exit(2);
+}
+const siteUrl = PUBLISH_SITE_URL?.replace(/\/+$/, "");
+
 const { default: sharp } = await import("sharp");
-const { storeUpload } = await import("@/lib/modules/media/media_module");
 const { postApp } = await import("@/lib/modules/posts/applications/post_app");
 const { bilingualPostInputSchema } = await import("@/lib/modules/posts/schemas");
 const { taxonomyApp } = await import("@/lib/modules/taxonomy/applications/taxonomy_app");
@@ -71,9 +80,31 @@ const { lintPost, lintSummary } = await import("@/lib/editorial/post-lint");
 const { sql } = await import("@/lib/core/db");
 const { slugify } = await import("@/lib/content/text");
 
-/** Upload one local image through storeUpload(); SVG is rasterised to PNG first (storeUpload accepts raster only). */
+/** Signs in once per run (login is rate limited) and keeps the access cookie, valid 15 minutes. */
+let accessCookie = null;
+async function adminCookie() {
+  if (accessCookie) return accessCookie;
+  const res = await fetch(`${siteUrl}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: PUBLISH_ADMIN_EMAIL, password: PUBLISH_ADMIN_PASSWORD }),
+  });
+  if (!res.ok) throw new Error(`Login to ${siteUrl} failed (${res.status})`);
+  accessCookie = res.headers.getSetCookie().map((c) => c.split(";")[0]).find((c) => c.startsWith("mc_at="));
+  if (!accessCookie) throw new Error("Login returned no access cookie");
+  return accessCookie;
+}
+
+async function isLive(url) {
+  const res = await fetch(siteUrl + url);
+  await res.body?.cancel();
+  return res.ok;
+}
+
+/** Upload one local image to the server; SVG is rasterised to PNG first (storeUpload accepts raster only). */
 async function upload(dir, file, cache) {
-  if (cache[file]) return cache[file];
+  if (cache[file] && (await isLive(cache[file]))) return cache[file];
+  if (cache[file]) console.log(`  ! ${file}: ${cache[file]} is not on ${siteUrl}, uploading again`);
   let bytes = await readFile(path.join(dir, file));
   let type = file.endsWith(".png") ? "image/png" : null;
   if (file.endsWith(".svg")) {
@@ -81,7 +112,13 @@ async function upload(dir, file, cache) {
     type = "image/png";
   }
   if (!type) throw new Error(`${file}: only .svg and .png are supported`);
-  const stored = await storeUpload(new File([bytes], file.replace(/\.svg$/, ".png"), { type }));
+  const form = new FormData();
+  form.append("file", new File([bytes], file.replace(/\.svg$/, ".png"), { type }));
+  const res = await fetch(`${siteUrl}/api/admin/media`, { method: "POST", body: form, headers: { Cookie: await adminCookie() } });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(`${file}: upload failed (${res.status} ${body?.error?.message ?? ""})`);
+  const stored = body.data;
+  if (!(await isLive(stored.url))) throw new Error(`${file}: uploaded but ${siteUrl}${stored.url} is not served`);
   cache[file] = stored.url;
   console.log(`  ↑ ${file} → ${stored.url} (${stored.width}×${stored.height})`);
   return stored.url;
