@@ -9,7 +9,8 @@
 //     (WebP re-encode, server UPLOAD_DIR/yyyy/mm/<uuid>.webp, row in `media`). Uploading locally
 //     instead left the files on this machine only and posts went live with broken images.
 //     The script signs in like the admin UI does, with PUBLISH_SITE_URL, PUBLISH_ADMIN_EMAIL and
-//     PUBLISH_ADMIN_PASSWORD from .env. Only the /uploads/… URL ends up in the post HTML;
+//     PUBLISH_ADMIN_PASSWORD from the environment or, failing that, from .env.prod (only those three:
+//     the rest of .env.prod uses Docker hostnames that do not resolve here). Only the /uploads/… URL ends up in the post HTML;
 //   - posts  → bilingualPostInputSchema + postApp.saveBilingual() (sanitise, slug, reading time, translation_key).
 // Uploaded URLs are remembered in <dir>/.uploads.json; a remembered URL is reused only if the live
 // site serves it, otherwise the image is uploaded again.
@@ -18,6 +19,7 @@
 import { createRequire, registerHooks } from "node:module";
 import { existsSync, readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
+import { parseEnv } from "node:util";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -65,9 +67,12 @@ if (dirs.length === 0) {
   process.exit(2);
 }
 
-const { PUBLISH_SITE_URL, PUBLISH_ADMIN_EMAIL, PUBLISH_ADMIN_PASSWORD } = process.env;
+const prodEnvFile = path.join(root, ".env.prod");
+const prodEnv = existsSync(prodEnvFile) ? parseEnv(readFileSync(prodEnvFile, "utf8")) : {};
+const publishVar = (key) => process.env[key] || prodEnv[key];
+const [PUBLISH_SITE_URL, PUBLISH_ADMIN_EMAIL, PUBLISH_ADMIN_PASSWORD] = ["PUBLISH_SITE_URL", "PUBLISH_ADMIN_EMAIL", "PUBLISH_ADMIN_PASSWORD"].map(publishVar);
 if (!dryRun && (!PUBLISH_SITE_URL || !PUBLISH_ADMIN_EMAIL || !PUBLISH_ADMIN_PASSWORD)) {
-  console.error("Set PUBLISH_SITE_URL, PUBLISH_ADMIN_EMAIL and PUBLISH_ADMIN_PASSWORD in .env (see .env.example)");
+  console.error("Set PUBLISH_SITE_URL, PUBLISH_ADMIN_EMAIL and PUBLISH_ADMIN_PASSWORD in .env or .env.prod (see .env.example)");
   process.exit(2);
 }
 const siteUrl = PUBLISH_SITE_URL?.replace(/\/+$/, "");
